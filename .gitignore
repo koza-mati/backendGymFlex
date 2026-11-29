@@ -2,12 +2,9 @@ HELP.md
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-mvnw
-mvnw.cmd
 .gitattributes
 src/main/resources/application.properties
 src/test
-.mvn
 
 ### STS ###
 .apt_generated
