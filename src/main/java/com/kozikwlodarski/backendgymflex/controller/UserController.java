@@ -1,6 +1,5 @@
 package com.kozikwlodarski.backendgymflex.controller;
 
-import com.kozikwlodarski.backendgymflex.dto.request.UserRegisterRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.request.AdminUserCreateRequestDto;
 import com.kozikwlodarski.backendgymflex.service.UserService;
 import jakarta.validation.Valid;
@@ -19,19 +18,11 @@ public class UserController {
 
     private final UserService userService;
 
-    /**
-     * Wymóg WB.01: System musi umożliwiać rejestrację użytkowników.
-     * Wymóg WF.01: Samodzielna rejestracja klienta przez formularz webowy.
-     *
-     * @param requestDto zwalidowane dane z formularza rejestracyjnego
-     * @return 201 Created oraz obiekt zapisanego użytkownika
-     */
-    @PostMapping("/register")
-    public ResponseEntity<Void> registerUser(@Valid @RequestBody UserRegisterRequestDto requestDto) {
-        userService.registerUser(requestDto);
-        return new ResponseEntity<>(HttpStatus.CREATED);
-    }
+    // Samodzielna rejestracja klienta (WF.01): POST /api/auth/register w AuthenticationController
 
+    /**
+     * WF.02: administrator zakłada konto trenera lub administratora.
+     */
     @PostMapping
     public ResponseEntity<Void> createPrivilegedUser(@Valid @RequestBody AdminUserCreateRequestDto request) {
         userService.createPrivilegedUser(request);
