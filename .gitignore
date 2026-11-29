@@ -1,9 +1,7 @@
 HELP.md
-target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-pom.xml
 mvnw
 mvnw.cmd
 .gitattributes
@@ -42,3 +40,16 @@ build/
 .vscode/
 /frontend/node_modules/
 /frontend/dist/
+/backendGymFlex/.git/
+/target/maven-repository/
+/target/
+/target/surefire-reports/
+/target/maven-status/
+/target/generated-sources/
+/target/generated-test-sources/
+/target/test-classes/
+/target/*.log
+/src/main/resources/application-local.properties
+.env
+.env.*
+!.env.example
