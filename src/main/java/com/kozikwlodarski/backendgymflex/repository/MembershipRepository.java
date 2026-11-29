@@ -16,6 +16,12 @@ public interface MembershipRepository extends JpaRepository<MembershipEntity, Lo
     // Historia karnetów danego użytkownika
     List<MembershipEntity> findByUsersId(Long usersId);
 
+    // Podgląd karnetów klientów dla administratora (opcjonalnie jednego klienta)
+    @Query("SELECT m FROM MembershipEntity m JOIN FETCH m.users u JOIN FETCH m.membershipType " +
+            "WHERE :userId IS NULL OR u.id = :userId " +
+            "ORDER BY m.endDate DESC, m.id DESC")
+    List<MembershipEntity> findAllWithClient(@Param("userId") Long userId);
+
     // Szukanie najpóźniejszej daty wygaśnięcia karnetu dla danego usera
     // Wykorzystywane w Transakcji 2 (MembershipService) do przeliczania dat
     @Query("SELECT MAX(m.endDate) FROM MembershipEntity m " +

@@ -21,6 +21,14 @@ public class MembershipController {
 
     private final MembershipService membershipService;
 
+    /**
+     * Podgląd karnetów klientów (Administrator). Parametr userId zawęża wynik do jednego klienta.
+     */
+    @GetMapping
+    public ResponseEntity<List<MembershipResponseDto>> getAllMemberships(@RequestParam(required = false) Long userId) {
+        return ResponseEntity.ok(membershipService.getAllMemberships(userId));
+    }
+
     @GetMapping("/mine")
     public ResponseEntity<List<MembershipResponseDto>> getMyMemberships(Principal principal) {
         return ResponseEntity.ok(membershipService.getMembershipsForUser(principal.getName()));

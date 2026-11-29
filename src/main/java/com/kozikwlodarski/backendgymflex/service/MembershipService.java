@@ -29,19 +29,35 @@ public class MembershipService {
     public List<MembershipResponseDto> getMembershipsForUser(String email) {
         UsersEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zalogowanego użytkownika."));
-        return membershipRepository.findByUsersId(user.getId()).stream().map(membership -> {
-            MembershipResponseDto response = new MembershipResponseDto();
-            response.setMembershipId(membership.getId());
-            response.setMembershipTypeName(membership.getMembershipType().getName());
-            response.setStartDate(membership.getStartDate());
-            response.setEndDate(membership.getEndDate());
-            response.setActive(membership.isActive());
-            paymentRepository.findByMembershipEntityId(membership.getId()).ifPresent(payment -> {
-                response.setPricePaid(payment.getAmount());
-                response.setPaymentStatus(payment.getStatus());
-            });
-            return response;
-        }).toList();
+        return membershipRepository.findByUsersId(user.getId()).stream().map(this::toResponse).toList();
+    }
+
+    /**
+     * Podgląd karnetów klientów przez administratora: okres ważności i status płatności.
+     *
+     * @param userId opcjonalny filtr - karnety jednego klienta
+     */
+    @Transactional(readOnly = true)
+    public List<MembershipResponseDto> getAllMemberships(Long userId) {
+        return membershipRepository.findAllWithClient(userId).stream().map(this::toResponse).toList();
+    }
+
+    private MembershipResponseDto toResponse(MembershipEntity membership) {
+        MembershipResponseDto response = new MembershipResponseDto();
+        response.setMembershipId(membership.getId());
+        response.setUserId(membership.getUsers().getId());
+        response.setClientFullName(membership.getUsers().getFirstName() + " " + membership.getUsers().getLastName());
+        response.setClientEmail(membership.getUsers().getEmail());
+        response.setMembershipTypeName(membership.getMembershipType().getName());
+        response.setStartDate(membership.getStartDate());
+        response.setEndDate(membership.getEndDate());
+        response.setActive(membership.isActive());
+        paymentRepository.findByMembershipEntityId(membership.getId()).ifPresent(payment -> {
+            response.setPricePaid(payment.getAmount());
+            response.setPaymentMethod(payment.getMethod());
+            response.setPaymentStatus(payment.getStatus());
+        });
+        return response;
     }
 
     /**
