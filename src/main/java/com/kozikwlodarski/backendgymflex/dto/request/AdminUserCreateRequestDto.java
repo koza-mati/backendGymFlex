@@ -19,6 +19,7 @@ public class AdminUserCreateRequestDto {
     @Size(max = 100)
     private String email;
     @NotBlank
+    @Size(min = 8, max = 72, message = "Hasło musi mieć od 8 do 72 znaków")
     private String password;
     @Pattern(regexp = "TRAINER|ADMIN", message = "Rola musi być TRAINER albo ADMIN")
     @NotBlank

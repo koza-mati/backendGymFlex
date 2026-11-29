@@ -21,5 +21,6 @@ public class UserRegisterRequestDto {
     private String email;
 
     @NotBlank(message = "Hasło jest wymagane")
+    @Size(min = 8, max = 72, message = "Hasło musi mieć od 8 do 72 znaków")
     private String password;
 }
