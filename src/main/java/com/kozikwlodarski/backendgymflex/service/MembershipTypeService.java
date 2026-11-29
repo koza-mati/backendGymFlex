@@ -1,5 +1,6 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.MembershipTypeRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.MembershipTypeResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.MembershipTypeEntity;
@@ -43,7 +44,7 @@ public class MembershipTypeService {
     }
 
     public MembershipTypeResponseDto getTypeById(Long id) {
-        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new RuntimeException("Typ karnetu o ID " + id + " nie istnieje"));
+        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new NotFoundException("Typ karnetu o ID " + id + " nie istnieje"));
         return mapToResponseDto(entity);
     }
 
@@ -68,7 +69,7 @@ public class MembershipTypeService {
      */
     @Transactional
     public MembershipTypeResponseDto updateType(Long id, MembershipTypeRequestDto requestDto) {
-        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Typ karnetu o ID " + id + " nie istnieje!"));
+        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new NotFoundException("Typ karnetu o ID " + id + " nie istnieje!"));
         entity.setName(requestDto.getName());
         entity.setPrice(requestDto.getPrice());
         entity.setDurationDays(requestDto.getDurationDays());
@@ -83,7 +84,7 @@ public class MembershipTypeService {
      */
     @Transactional
     public void deActiveType(Long id) {
-        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Typ karnetu o ID " + id + " nie istnieje"));
+        MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new NotFoundException("Typ karnetu o ID " + id + " nie istnieje"));
         entity.setActive(false);
     }
 }

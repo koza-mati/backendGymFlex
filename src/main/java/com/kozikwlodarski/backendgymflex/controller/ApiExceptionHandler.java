@@ -1,5 +1,7 @@
 package com.kozikwlodarski.backendgymflex.controller;
 
+import com.kozikwlodarski.backendgymflex.exception.ForbiddenException;
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,16 @@ public class ApiExceptionHandler {
                 .map(error -> error.getDefaultMessage())
                 .findFirst().orElse("Nieprawidłowe dane żądania.");
         return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(NotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, String>> handleForbidden(ForbiddenException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", exception.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -1,5 +1,6 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.entity.PaymentsEntity;
 import com.kozikwlodarski.backendgymflex.repository.PaymentRepository;
 import com.kozikwlodarski.backendgymflex.repository.UserRepository;
@@ -38,13 +39,13 @@ public class PaymentService {
      */
     public PaymentResponseDto getPaymentById(Long id) {
         return toResponse(paymentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono płatności o ID: " + id)));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono płatności o ID: " + id)));
     }
 
     @Transactional
     public PaymentResponseDto changeStatus(Long id, String status, String actorEmail) {
         PaymentsEntity payment = paymentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono płatności o ID: " + id));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono płatności o ID: " + id));
         if ("REFUNDED".equals(status) && !"PAID".equals(payment.getStatus())) {
             throw new IllegalStateException("Zwrot dotyczy wyłącznie opłaconej płatności.");
         }

@@ -1,5 +1,7 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.ForbiddenException;
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.repository.FitnessClassRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,7 +53,7 @@ public class FitnessClassService {
         var admin = userRepository.findByEmail(adminEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono administratora."));
         if (!"ADMIN".equals(admin.getRole())) {
-            throw new IllegalStateException("Zajęcia może dodać tylko administrator.");
+            throw new ForbiddenException("Zajęcia może dodać tylko administrator.");
         }
         if (request.getTrainerId() == null) {
             throw new IllegalArgumentException("Wybierz trenera prowadzącego zajęcia.");
@@ -75,14 +77,14 @@ public class FitnessClassService {
     @Transactional
     public FitnessClassResponseDto updateClass(Long classId, FitnessClassRequestDto request, String adminEmail) {
         if (!"ADMIN".equals(userRepository.findByEmail(adminEmail).orElseThrow().getRole())) {
-            throw new IllegalStateException("Grafik może edytować tylko administrator.");
+            throw new ForbiddenException("Grafik może edytować tylko administrator.");
         }
         if (!request.getEndTime().isAfter(request.getStartTime())) {
             throw new IllegalArgumentException("Koniec zajęć musi być późniejszy niż ich początek.");
         }
         FitnessClassEntity entity = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono aktywnych zajęć."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono aktywnych zajęć."));
         if (request.getMaxCapacity() < reservationRepository.countByFitnessClassIdAndStatus(classId, "CONFIRMED")) {
             throw new IllegalStateException("Limit miejsc nie może być mniejszy niż liczba aktualnych rezerwacji.");
         }
@@ -102,16 +104,16 @@ public class FitnessClassService {
     public void markAttendance(Long classId, Long reservationId, String trainerEmail, AttendanceRequestDto request) {
         FitnessClassEntity fitnessClass = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono aktywnych zajęć."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono aktywnych zajęć."));
         // T4: obecność oznacza wyłącznie trener prowadzący te zajęcia, od chwili ich rozpoczęcia
         if (!fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
-            throw new IllegalStateException("Możesz oznaczać obecność tylko na własnych zajęciach.");
+            throw new ForbiddenException("Możesz oznaczać obecność tylko na własnych zajęciach.");
         }
         if (fitnessClass.getStartTime().isAfter(LocalDateTime.now())) {
             throw new IllegalStateException("Obecność można oznaczyć dopiero po rozpoczęciu zajęć.");
         }
         ReservationEntity reservation = reservationRepository.findByIdAndFitnessClassId(reservationId, classId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono rezerwacji dla tych zajęć."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono rezerwacji dla tych zajęć."));
         if (!"CONFIRMED".equals(reservation.getStatus())) {
             throw new IllegalStateException("Można oznaczyć tylko potwierdzoną rezerwację.");
         }
@@ -141,10 +143,10 @@ public class FitnessClassService {
     @Transactional(readOnly = true)
     public List<ReservationResponseDto> getClassParticipants(Long classId, String trainerEmail) {
         FitnessClassEntity fitnessClass = fitnessClassRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zajęć."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono zajęć."));
         if (!"ADMIN".equals(userRepository.findByEmail(trainerEmail).orElseThrow().getRole())
                 && !fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
-            throw new IllegalStateException("Możesz przeglądać uczestników tylko własnych zajęć.");
+            throw new ForbiddenException("Możesz przeglądać uczestników tylko własnych zajęć.");
         }
         return reservationRepository.findByFitnessClassIdAndStatus(classId, "CONFIRMED").stream().map(reservation -> {
             ReservationResponseDto dto = new ReservationResponseDto();
@@ -195,11 +197,11 @@ public class FitnessClassService {
         var admin = userRepository.findByEmail(adminEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono administratora."));
         if (!"ADMIN".equals(admin.getRole())) {
-            throw new IllegalStateException("Tylko administrator może odwołać zajęcia.");
+            throw new ForbiddenException("Tylko administrator może odwołać zajęcia.");
         }
         FitnessClassEntity fitnessClass = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
-                .orElseThrow(() -> new IllegalArgumentException("Zajęcia nie istnieją lub są już anulowane."));
+                .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są już anulowane."));
         List<String> recipients = reservationRepository.findByFitnessClassIdAndStatus(classId, "CONFIRMED")
                 .stream().map(reservation -> reservation.getUsers().getEmail()).toList();
         fitnessClassRepository.cancelClass(classId, admin.getId());

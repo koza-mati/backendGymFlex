@@ -1,5 +1,6 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.CreateReservationRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.ReservationResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.*;
@@ -34,7 +35,7 @@ public class ReservationService {
     @Transactional
     public void cancelReservation(Long reservationId, String email) {
         ReservationEntity reservation = reservationRepository.findByIdAndUsersEmail(reservationId, email)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono rezerwacji."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono rezerwacji."));
         if (!"CONFIRMED".equals(reservation.getStatus()) || !reservation.getFitnessClass().getStartTime().isAfter(java.time.LocalDateTime.now())) {
             throw new IllegalStateException("Rezerwację można anulować tylko przed rozpoczęciem zajęć.");
         }
@@ -76,7 +77,7 @@ public class ReservationService {
         // 1. BLOKADA PESYMISTYCZNA (Wymóg WNF.06)
         // Zablokowanie rekordu zajęć w bazie. Inne transakcje próbujące zmodyfikować te zajęcia będą czekać na COMMIT bieżącej.
         FitnessClassEntity fitnessClass = fitnessClassRepository.findByIdAndLockForUpdate(requestDto.getFitnessClassId())
-                .orElseThrow(() -> new IllegalArgumentException("Zajęcia nie istnieją lub są nieaktywne."));
+                .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są nieaktywne."));
         if (!fitnessClass.getStartTime().isAfter(java.time.LocalDateTime.now())) {
             throw new IllegalStateException("Nie można zapisać się na zajęcia, które już się rozpoczęły.");
         }

@@ -1,5 +1,7 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.ForbiddenException;
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.UserRegisterRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.request.AdminUserCreateRequestDto;
 import com.kozikwlodarski.backendgymflex.entity.UsersEntity;
@@ -38,7 +40,7 @@ public class UserService {
     public UsersEntity registerUser(UserRegisterRequestDto requestDto) {
         // Zabezpieczenie przed błędem bazy danych (Unique Constraint Violation)
         if (userRepository.existsByEmail(requestDto.getEmail())) {
-            throw new IllegalArgumentException("Użytkownik o podanym adresie e-mail już istnieje.");
+            throw new IllegalStateException("Użytkownik o podanym adresie e-mail już istnieje.");
         }
 
         UsersEntity user = new UsersEntity();
@@ -58,7 +60,7 @@ public class UserService {
     @Transactional
     public void createPrivilegedUser(AdminUserCreateRequestDto request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Użytkownik o podanym adresie e-mail już istnieje.");
+            throw new IllegalStateException("Użytkownik o podanym adresie e-mail już istnieje.");
         }
         UsersEntity user = new UsersEntity();
         user.setFirstName(request.getFirstName());
@@ -74,12 +76,12 @@ public class UserService {
     public void deactivateUser(Long userId, String adminEmail) {
         UsersEntity admin = userRepository.findByEmail(adminEmail)
                 .filter(user -> "ADMIN".equals(user.getRole()) && user.isActive())
-                .orElseThrow(() -> new IllegalStateException("Tylko aktywny administrator może wyłączać konta."));
+                .orElseThrow(() -> new ForbiddenException("Tylko aktywny administrator może wyłączać konta."));
         if (admin.getId().equals(userId)) {
             throw new IllegalStateException("Nie można wyłączyć własnego konta administratora.");
         }
         UsersEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika."));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono użytkownika."));
         if (!user.isActive()) {
             return;
         }

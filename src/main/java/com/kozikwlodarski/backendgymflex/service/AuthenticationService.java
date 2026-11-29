@@ -1,5 +1,6 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.AuthenticationRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.AuthenticationResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.UsersEntity;
@@ -45,7 +46,7 @@ public class AuthenticationService {
         }
 
         UsersEntity user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono użytkownika"));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono użytkownika"));
 
         var userDetails = org.springframework.security.core.userdetails.User.withUsername(user.getEmail())
                 .password(user.getPasswordHash()).authorities("ROLE_" + user.getRole()).build();

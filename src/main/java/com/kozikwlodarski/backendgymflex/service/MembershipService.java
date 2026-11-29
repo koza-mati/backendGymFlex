@@ -1,5 +1,6 @@
 package com.kozikwlodarski.backendgymflex.service;
 
+import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.PurchaseMembershipRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.MembershipResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.*;
@@ -59,7 +60,7 @@ public class MembershipService {
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zalogowanego użytkownika."));
 
         MembershipTypeEntity type = membershipTypeRepository.findById(requestDto.getMembershipTypeId())
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono karnetu o ID: " + requestDto.getMembershipTypeId()));
+                .orElseThrow(() -> new NotFoundException("Nie znaleziono karnetu o ID: " + requestDto.getMembershipTypeId()));
 
         if (!type.isActive()) {
             throw new IllegalStateException("Wybrany typ karnetów nie jest obecnie dostępny w sprzedaży");
