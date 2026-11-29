@@ -11,6 +11,6 @@ public class PurchaseMembershipRequestDto {
     private Long membershipTypeId;
 
     @NotBlank(message = "Metoda płatności jest wymagana")
-    @Pattern(regexp = "CARD|BLIK|CASH|TRANSFER", message = "Nieobsługiwana metoda płatności")
+    @Pattern(regexp = "CARD|CASH|TRANSFER", message = "Nieobsługiwana metoda płatności")
     private String paymentMethod;
 }
