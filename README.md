@@ -1,56 +1,109 @@
 # GymFlex
 
-GymFlex is a Spring Boot REST API with a React and Tailwind web application for a fitness club.
+GymFlex is a web system for small and medium fitness clubs: membership sales and group class reservations. It consists of a Spring Boot REST API with a PostgreSQL database and a React + Tailwind web application.
 
 ## Requirements
 
-- Java 17 or newer
-- PostgreSQL 15 or newer
-- Node.js 20 or newer and npm (only needed to develop/build the React frontend)
+- Java 17 or newer (tested on 25)
+- PostgreSQL 15 or newer (tested on 18)
+- Node.js 20 or newer and npm – only needed to change the frontend
+
+Maven does not need to be installed; use the included wrapper (`./mvnw`, on Windows `mvnw.cmd`).
 
 ## Quick start (local)
 
-Requirements: Java 17+, Node.js 20+, npm, and Docker Desktop with Compose.
+1. Create an empty database:
+   ```sh
+   psql -U postgres -h localhost -c "CREATE DATABASE gymflex_db ENCODING 'UTF8' TEMPLATE template0;"
+   ```
+   Alternatively run `docker compose up -d db`, which starts PostgreSQL with the database already created.
+2. Copy `src/main/resources/application-local.properties.example` to `src/main/resources/application-local.properties` (ignored by Git) and set your PostgreSQL password in `spring.datasource.password`.
+3. Start the backend with the `local` profile:
+   ```sh
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   ```
+   In IntelliJ: run `BackendGymFlexApplication` with *Active profiles* set to `local`.
+4. Open:
+   - `http://localhost:8081` – web application (built bundle served by the backend),
+   - `http://localhost:8081/swagger-ui.html` – API documentation (Swagger / OpenAPI).
 
-1. Copy `src/main/resources/application-local.properties.example` to `src/main/resources/application-local.properties`.
-2. Start PostgreSQL: `docker compose up -d db`.
-3. In a terminal, run the backend with the local profile: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local` (Windows: `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local`).
-4. In another terminal, run the frontend: `cd frontend`, `npm install`, then `npm run dev`.
-5. Open `http://localhost:5173`. The local database starts with the demo administrator configured in your ignored local properties file. Change its password for any environment beyond local development.
+## Database
 
-The dev server forwards `/api` requests to the backend on port `8081`. You can also create a production frontend bundle with `npm run build` in `frontend`; Vite writes it directly to the backend static resources.
+The schema is created by **Flyway** migrations in `src/main/resources/db/migration`; Hibernate only validates the entities against it (`ddl-auto=validate`).
 
-## Database and backend
+| Migration | Contents |
+| --- | --- |
+| `V1__create_tables.sql` | 7 tables with `NOT NULL`, `UNIQUE`, `CHECK`, foreign keys and audit fields (`created_at`, `updated_at`, `is_active`) |
+| `V2__create_view_and_procedure.sql` | `v_class_occupancy` view (occupancy report) and `cancel_class` procedure |
+| `V3__create_indexes.sql` | partial unique index `uq_reservation_active` and indexes for the most frequent queries |
+| `V4__create_triggers.sql` | append-only `audit_logs`, every membership has exactly one payment (deferred check) |
 
-Create a PostgreSQL database named `gymflex_db`, then configure the connection with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. The default URL points to `localhost:5432/gymflex_db`, and the default username is `postgres`; set `DB_PASSWORD` for your local database. The application creates/updates its JPA tables, then applies the idempotent indexes, constraints, occupancy view, `cancel_class` procedure, append-only audit trigger, and deferred membership/payment consistency triggers from `src/main/resources/schema.sql`.
+### Demo data
 
-The `local` Spring profile reads its settings from `src/main/resources/application-local.properties`, which is ignored by Git. Start from the committed `.example` template and change its demo values as needed. For any shared or deployed environment, set `DB_PASSWORD`, `JWT_SECRET` (at least 32 bytes), `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` through environment variables or a secret manager. The API listens on port `8081`.
+With the `local` profile Flyway also runs `src/main/resources/db/demo/R__demo_data.sql`. Dates are relative to the day the database was created. To refresh them, drop and recreate `gymflex_db` and restart the application.
 
-To create the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the IntelliJ run configuration (or process environment) before the first startup. The account is created with a BCrypt password. Clear those variables after setup; later startups leave the existing administrator unchanged. Legacy plaintext passwords in the existing database are upgraded to BCrypt during startup.
+| Account | Role | Password |
+| --- | --- | --- |
+| `admin@gymflex.local` | ADMIN | `Admin123!` |
+| `tomasz@gymflex.local`, `anna@gymflex.local` | TRAINER | `Trener123!` |
+| `kasia`, `piotr`, `ewa`, `marek`, `ola` `@gymflex.local` | CLIENT, valid membership | `Klient123!` |
+| `jan@gymflex.local` | CLIENT, membership expired | `Klient123!` |
 
-Run the backend with `mvn spring-boot:run` or `./mvnw spring-boot:run`. OpenAPI is available at `http://localhost:8081/swagger-ui.html`.
+Prepared scenarios:
+- **Reservation (T1):** `ola` – last free spot on tomorrow's Joga; `piotr` – Pilates is full (409); `jan` – no active membership (409).
+- **Attendance (T4):** `tomasz` – "Spinning (trwa)" is in progress; `anna` – "Joga poranna" started 3 hours ago.
+- **Occupancy report:** classes at 100%, 80%, 16.7%, 10% and 0%.
+- **Most active clients:** 3 clients meet the criteria; `marek` has too few visits and `jan` has an expired membership.
 
-To send cancellation email notifications, configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, and `MAIL_SMTP_STARTTLS` for a reachable SMTP server. The local defaults target a development SMTP server on `localhost:1025`; notifications are not delivered until an SMTP server is running there or these variables point to one.
+## Configuration
 
-The backend serves the built React frontend from the same origin. Build it with `npm install` and `npm run build` in `frontend`, then copy `frontend/dist/index.html` and `frontend/dist/assets/*` into `src/main/resources/static/`. For normal use, run the backend and open only `http://localhost:8081`.
+| Variable | Purpose |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | database connection (default `jdbc:postgresql://localhost:5432/gymflex_db`, user `postgres`) |
+| `JWT_SECRET` | JWT signing key, at least 32 bytes |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | administrator created on startup if it does not exist |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP server for class cancellation e-mails (default `localhost:1025`) |
 
-Run backend tests with `mvn test`. The stated latency and throughput goals are targets and must be measured against the intended database and deployment hardware; unit/build tests do not prove those numbers.
+The `local` profile provides development values for all of them in `application-local.properties`. In any shared environment set them as environment variables. Never commit real secrets.
 
-## Web application
+## API
+
+Authenticated requests use `Authorization: Bearer <JWT>` (obtained from `/api/auth/login` or `/api/auth/register`). Every authenticated response contains a refreshed token in the `X-Auth-Token` header, so the 60-minute expiry works as an idle timeout.
+
+| Role | Endpoints |
+| --- | --- |
+| Guest | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/classes`, `GET /api/membership-types` |
+| Client | `POST /api/memberships/purchase`, `GET /api/memberships/mine`, `POST /api/reservations`, `GET /api/reservations/mine`, `DELETE /api/reservations/{id}`, `GET /api/payments/mine` |
+| Trainer | `GET /api/classes/mine`, `GET /api/classes/{id}/participants`, `PUT /api/classes/{id}/reservations/{reservationId}/attendance` |
+| Admin | `POST/PUT/DELETE /api/classes`, `POST /api/classes/{id}/cancel`, `GET /api/classes/occupancy?sort=occupancy`, `GET /api/memberships?userId=`, `POST/PUT/DELETE /api/membership-types`, `POST /api/users`, `GET /api/users/admin`, `GET /api/users/trainers`, `DELETE /api/users/{id}`, `GET /api/users/report/most-active`, `GET /api/payments`, `PATCH /api/payments/{id}/status`, `GET /api/audit-logs` |
+
+Error responses have the form `{"message": "..."}`:
+
+| Status | Meaning |
+| --- | --- |
+| 400 | invalid request data (validation) |
+| 401 | missing or invalid token, wrong credentials |
+| 403 | the role does not allow the operation |
+| 404 | resource not found |
+| 409 | business rule violated (no free spots, no active membership, already booked, e-mail taken) |
+
+### Transactions
+
+| | Operation | Implementation |
+| --- | --- | --- |
+| T1 | Class reservation | `ReservationService.createReservation` – class row locked with `SELECT ... FOR UPDATE`, active paid membership, capacity check, audit log |
+| T2 | Membership purchase | `MembershipService.purchaseMembership` – start the day after the last paid membership ends, price at the time of purchase, simulated `PAID` payment, audit log |
+| T3 | Cancel reservation | `ReservationService.cancelReservation` – own `CONFIRMED` reservation, before the class starts |
+| T4 | Attendance | `FitnessClassService.markAttendance` – only the class trainer, after the class has started, `ATTENDED` / `NO_SHOW` |
+| – | Class cancellation | `FitnessClassService.cancelClass` → `cancel_class` procedure, e-mail to participants after commit |
+
+## Frontend
 
 ```sh
 cd frontend
 npm install
-npm run dev
+npm run dev      # http://localhost:5173, /api is proxied to http://localhost:8081
+npm run build    # writes the bundle to src/main/resources/static
 ```
 
-The Vite development server listens on `http://localhost:5173`. It calls the API on the same origin by default; set `VITE_API_URL` only if the API runs elsewhere.
-
-## Main API routes
-
-- Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/classes`, `GET /api/membership-types`
-- Clients: `POST /api/reservations`, `GET /api/reservations/mine`, `DELETE /api/reservations/{id}`, `POST /api/memberships/purchase`, `GET /api/memberships/mine`, `GET /api/payments/mine`
-- Trainers: `GET /api/classes/mine`, `POST /api/classes`, `GET /api/classes/{id}/participants`, `PUT /api/classes/{id}/reservations/{reservationId}/attendance`
-- Administrators: `POST /api/users`, `GET /api/users/admin`, `DELETE /api/users/{id}` (soft deactivation), membership-type management, class management, `GET /api/classes/occupancy`, payment status simulation, audit log, and active-client report
-
-Authenticated requests use `Authorization: Bearer <JWT>`. Successful authenticated responses include a refreshed token in `X-Auth-Token`; clients should save it to keep the 60-minute idle timeout sliding with activity.
+After `npm run build`, delete files in `src/main/resources/static/assets` that `index.html` no longer references.
