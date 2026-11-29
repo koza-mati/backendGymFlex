@@ -103,12 +103,12 @@ public class FitnessClassService {
         FitnessClassEntity fitnessClass = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono aktywnych zajęć."));
-        if (!"ADMIN".equals(userRepository.findByEmail(trainerEmail).orElseThrow().getRole())
-                && !fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
+        // T4: obecność oznacza wyłącznie trener prowadzący te zajęcia, od chwili ich rozpoczęcia
+        if (!fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
             throw new IllegalStateException("Możesz oznaczać obecność tylko na własnych zajęciach.");
         }
-        if (fitnessClass.getEndTime().isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException("Obecność można oznaczyć po zakończeniu zajęć.");
+        if (fitnessClass.getStartTime().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Obecność można oznaczyć dopiero po rozpoczęciu zajęć.");
         }
         ReservationEntity reservation = reservationRepository.findByIdAndFitnessClassId(reservationId, classId)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono rezerwacji dla tych zajęć."));
