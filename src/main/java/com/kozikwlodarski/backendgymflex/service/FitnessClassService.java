@@ -47,21 +47,18 @@ public class FitnessClassService {
     }
 
     @Transactional
-    public FitnessClassResponseDto createClass(FitnessClassRequestDto request, String trainerEmail) {
-        var actor = userRepository.findByEmail(trainerEmail)
-                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono trenera."));
-        if (!"ADMIN".equals(actor.getRole()) && !"TRAINER".equals(actor.getRole())) {
-            throw new IllegalStateException("Zajęcia może utworzyć trener lub administrator.");
+    public FitnessClassResponseDto createClass(FitnessClassRequestDto request, String adminEmail) {
+        var admin = userRepository.findByEmail(adminEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono administratora."));
+        if (!"ADMIN".equals(admin.getRole())) {
+            throw new IllegalStateException("Zajęcia może dodać tylko administrator.");
         }
-        var trainer = actor;
-        if ("ADMIN".equals(actor.getRole()) && request.getTrainerId() != null) {
-            trainer = userRepository.findById(request.getTrainerId())
-                    .filter(user -> "TRAINER".equals(user.getRole()) && user.isActive())
-                    .orElseThrow(() -> new IllegalArgumentException("Wybrane konto nie jest aktywnym trenerem."));
-        } else if ("TRAINER".equals(actor.getRole()) && request.getTrainerId() != null
-                && !request.getTrainerId().equals(actor.getId())) {
-            throw new IllegalStateException("Trener może przypisać zajęcia wyłącznie do siebie.");
+        if (request.getTrainerId() == null) {
+            throw new IllegalArgumentException("Wybierz trenera prowadzącego zajęcia.");
         }
+        var trainer = userRepository.findById(request.getTrainerId())
+                .filter(user -> "TRAINER".equals(user.getRole()) && user.isActive())
+                .orElseThrow(() -> new IllegalArgumentException("Wybrane konto nie jest aktywnym trenerem."));
         if (!request.getEndTime().isAfter(request.getStartTime())) {
             throw new IllegalArgumentException("Koniec zajęć musi być późniejszy niż ich początek.");
         }
