@@ -27,7 +27,7 @@ public class AuditLogEntity {
     @Column(name = "action", nullable = false, length = 50)
     private String action;
 
-    @Column(name = "entity_name", length = 50)
+    @Column(name = "entity_name", nullable = false, length = 50)
     private String entityName;
 
     @Column(name = "entity_id")

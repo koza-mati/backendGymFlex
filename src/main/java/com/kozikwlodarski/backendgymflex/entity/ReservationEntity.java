@@ -28,7 +28,7 @@ public class ReservationEntity {
     @JoinColumn(name = "class_id", nullable = false)
     private FitnessClassEntity fitnessClass;
 
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 10)
     private String status;
 
     @Column(name = "created_at", nullable = false, updatable = false)
