@@ -42,6 +42,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/users/register", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico").permitAll()
+                        // Spring przekazuje bledy (403, 404, 500) do /error - bez tego kazdy blad wygladalby jak 401
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/classes/occupancy").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/classes/mine", "/api/classes/*/participants").hasAnyRole("TRAINER", "ADMIN")
