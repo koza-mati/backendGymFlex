@@ -64,7 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/payments/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/report/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/**").hasAnyRole("ADMIN", "TRAINER")
-                        .requestMatchers("/api/memberships/**", "/api/reservations/**").hasAnyRole("CLIENT", "ADMIN")
+                        .requestMatchers("/api/memberships/**", "/api/reservations/**").hasRole("CLIENT")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions
