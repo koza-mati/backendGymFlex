@@ -27,7 +27,8 @@ public interface UserRepository extends JpaRepository<UsersEntity, Long>{
     List<UsersEntity> findByRole(String role);
 
     // Zaawansowane zapytanie: Najaktywniejsi klienci (3+ treningów w 30 dni + opłacony karnet)
-    @Query(value = "SELECT u.id, u.first_name, u.last_name, COUNT(r.id) AS trainings_30d " +
+    @Query(value = "SELECT u.id AS \"id\", u.first_name AS \"firstName\", u.last_name AS \"lastName\", " +
+            "COUNT(r.id) AS \"trainings30d\" " +
             "FROM users u " +
             "JOIN reservations r ON r.user_id = u.id " +
             "JOIN fitness_classes fc ON fc.id = r.class_id " +
@@ -43,6 +44,6 @@ public interface UserRepository extends JpaRepository<UsersEntity, Long>{
             "  ) " +
             "GROUP BY u.id, u.first_name, u.last_name " +
             "HAVING COUNT(r.id) >= 3 " +
-            "ORDER BY trainings_30d DESC", nativeQuery = true)
-    List<Object[]> findMostActiveClients();
+            "ORDER BY \"trainings30d\" DESC", nativeQuery = true)
+    List<ActiveClientProjection> findMostActiveClients();
 }

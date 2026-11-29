@@ -4,6 +4,7 @@ import com.kozikwlodarski.backendgymflex.exception.ForbiddenException;
 import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.dto.request.UserRegisterRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.request.AdminUserCreateRequestDto;
+import com.kozikwlodarski.backendgymflex.dto.response.ActiveClientResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.UsersEntity;
 import com.kozikwlodarski.backendgymflex.entity.AuditLogEntity;
 import com.kozikwlodarski.backendgymflex.repository.AuditLogRepository;
@@ -100,10 +101,12 @@ public class UserService {
      * Wykorzystuje natywne, zaawansowane zapytanie SQL agregujące dane (powyżej 3 treningów w 30 dni)
      * z podzapytaniem weryfikującym opłacony karnet, co jest wymagane w projekcie bazy danych.
      *
-     * @return Lista tablic obiektów reprezentująca wiersze z bazy danych (id, imię, nazwisko, liczba treningów)
+     * @return klienci z liczbą obecności w ostatnich 30 dniach, od najaktywniejszego
      */
-    public List<Object[]> getMostActiveClientsReport() {
-        return userRepository.findMostActiveClients();
+    public List<ActiveClientResponseDto> getMostActiveClientsReport() {
+        return userRepository.findMostActiveClients().stream()
+                .map(row -> new ActiveClientResponseDto(row.getId(), row.getFirstName(), row.getLastName(), row.getTrainings30d()))
+                .toList();
     }
 
     public List<UsersEntity> getTrainers() {

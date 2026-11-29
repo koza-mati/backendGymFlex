@@ -78,7 +78,7 @@ public class UserController {
      * @return 200 OK oraz lista klientów spełniających kryteria
      */
     @GetMapping("/report/most-active")
-    public ResponseEntity<List<Object[]>> getMostActiveClientsReport() {
+    public ResponseEntity<List<com.kozikwlodarski.backendgymflex.dto.response.ActiveClientResponseDto>> getMostActiveClientsReport() {
         return ResponseEntity.ok(userService.getMostActiveClientsReport());
     }
 }
