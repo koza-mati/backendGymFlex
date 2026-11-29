@@ -32,7 +32,7 @@ public class UserService {
     /**
      * Wymóg WB.01: Rejestracja nowego użytkownika w systemie.
      * Metoda weryfikuje unikalność adresu e-mail (Wymóg WNF.03) i tworzy konto z domyślną rolą 'CLIENT'.
-     * Hasło na tym etapie oczekuje na wdrożenie Spring Security (BCrypt - Wymóg WNF.01).
+     * Hasło zapisywane jest wyłącznie jako hash BCrypt (Wymóg WNF.01).
      *
      * @param requestDto dane z formularza rejestracyjnego
      * @return UsersEntity utworzona encja użytkownika
@@ -49,7 +49,6 @@ public class UserService {
         user.setLastName(requestDto.getLastName());
         user.setEmail(requestDto.getEmail());
 
-        // TODO: Wymóg WNF.01 - Integracja BCrypt przy wdrażaniu Spring Security
         user.setPasswordHash(passwordEncoder.encode(requestDto.getPassword()));
 
         user.setRole("CLIENT");
