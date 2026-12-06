@@ -353,8 +353,8 @@ button[aria-busy='true'] {
 }
 .toast-stack {
   position: fixed;
-  top: 1rem;
   right: 1rem;
+  bottom: 1rem;
   z-index: 60;
   display: flex;
   width: min(24rem, calc(100vw - 2rem));
@@ -394,7 +394,7 @@ button[aria-busy='true'] {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(6px);
   }
 }
 @media (max-width: 700px) {

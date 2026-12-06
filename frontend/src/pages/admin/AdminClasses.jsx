@@ -6,6 +6,7 @@ import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { fmtDate } from '../../labels.js'
+import { SkeletonRows } from '../../components/Skeleton.jsx'
 
 const blankClass = { title: '', maxCapacity: 12, startTime: '', endTime: '', trainerId: '' }
 const toInput = (value) => {
@@ -14,7 +15,7 @@ const toInput = (value) => {
 }
 
 export default function AdminClasses({ run }) {
-  const [classes, setClasses] = useState([])
+  const [classes, setClasses] = useState(null)
   const [trainers, setTrainers] = useState([])
   const [form, setForm] = useState(blankClass)
   const [editingId, setEditingId] = useState(null)
@@ -128,7 +129,8 @@ export default function AdminClasses({ run }) {
         </form>
       </Panel>
       <Panel title="Grafik i zarządzanie">
-        {classes.map((item) => (
+        {!classes && <SkeletonRows />}
+        {classes?.map((item) => (
           <div key={item.id} className="list-row">
             <div>
               <b>{item.title}</b>
@@ -146,7 +148,7 @@ export default function AdminClasses({ run }) {
             </div>
           </div>
         ))}
-        {!classes.length && <Empty text="Brak zaplanowanych zajęć." />}
+        {classes?.length === 0 && <Empty text="Brak zaplanowanych zajęć." />}
       </Panel>
     </div>
   )

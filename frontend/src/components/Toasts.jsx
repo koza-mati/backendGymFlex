@@ -3,7 +3,8 @@ import { useCallback, useRef, useState } from 'react'
 const LIFETIME = { success: 4000, error: 7000 }
 const MAX_TOASTS = 4
 
-// Komunikaty w stałym rogu ekranu, widoczne niezależnie od przewinięcia; same znikają po kilku sekundach.
+// Komunikaty w prawym dolnym rogu ekranu (nie zasłaniają nagłówka z imieniem i przyciskiem Wyloguj),
+// widoczne niezależnie od przewinięcia; same znikają po kilku sekundach.
 export function useToasts() {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(1)

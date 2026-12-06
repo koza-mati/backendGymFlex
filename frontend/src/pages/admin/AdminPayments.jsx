@@ -4,9 +4,10 @@ import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import Status from '../../components/Status.jsx'
 import { money, PAYMENT_TRANSITIONS, paymentMethodLabel, statusLabel } from '../../labels.js'
+import { SkeletonRows } from '../../components/Skeleton.jsx'
 
 export default function AdminPayments({ run }) {
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useState(null)
   const confirm = useConfirm()
   const [savingId, setSavingId] = useState(null)
   const load = useCallback(async () => setRows(await api('/api/payments')), [])
@@ -33,7 +34,8 @@ export default function AdminPayments({ run }) {
 
   return (
     <Panel title="Płatności">
-      {rows.map((p) => (
+      {!rows && <SkeletonRows rows={4} />}
+      {rows?.map((p) => (
         <div className="list-row" key={p.id}>
           <div>
             <b>{money(p.amount)}</b>

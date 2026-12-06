@@ -5,11 +5,12 @@ import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { money } from '../../labels.js'
+import { SkeletonRows } from '../../components/Skeleton.jsx'
 
 const blankPass = { name: '', price: '', durationDays: 30 }
 
 export default function AdminPasses({ run }) {
-  const [types, setTypes] = useState([])
+  const [types, setTypes] = useState(null)
   const [form, setForm] = useState(blankPass)
   const [editingId, setEditingId] = useState(null)
   const confirm = useConfirm()
@@ -88,7 +89,8 @@ export default function AdminPasses({ run }) {
         </form>
       </Panel>
       <Panel title="Aktualna oferta">
-        {types.map((item) => (
+        {!types && <SkeletonRows />}
+        {types?.map((item) => (
           <div className="list-row" key={item.id}>
             <div>
               <b className="text-ink">{item.name}</b>

@@ -18,6 +18,7 @@ import {
   paymentMethodLabel,
   todayIso,
 } from '../../labels.js'
+import { SkeletonRows, SkeletonTiles } from '../../components/Skeleton.jsx'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -59,6 +60,11 @@ export default function ClientAccountPage({ run, onNavigate }) {
   return (
     <>
       <SectionTitle kicker="TWOJE GYMFLEX" title="Moje konto" />
+      {!loaded && (
+        <div className="mt-8">
+          <SkeletonTiles />
+        </div>
+      )}
       {loaded && (
         <div className="mt-8">
           <StatGrid>
@@ -115,10 +121,12 @@ export default function ClientAccountPage({ run, onNavigate }) {
               </div>
             )
           })}
-          {!data.memberships.length && <Empty text="Nie masz jeszcze karnetu." />}
+          {!loaded && <SkeletonRows rows={2} />}
+          {loaded && !data.memberships.length && <Empty text="Nie masz jeszcze karnetu." />}
         </Panel>
         <Panel title="Moje rezerwacje">
-          {!upcoming.length && <Empty text="Nie masz nadchodzących rezerwacji.">{showSchedule}</Empty>}
+          {!loaded && <SkeletonRows />}
+          {loaded && !upcoming.length && <Empty text="Nie masz nadchodzących rezerwacji.">{showSchedule}</Empty>}
           {[...upcoming, ...history].map((r) => (
             <div className="list-row" key={r.reservationId}>
               <div>
@@ -155,7 +163,8 @@ export default function ClientAccountPage({ run, onNavigate }) {
               <Status value={p.status} />
             </div>
           ))}
-          {!data.payments.length && <Empty text="Brak płatności." />}
+          {!loaded && <SkeletonRows rows={2} />}
+          {loaded && !data.payments.length && <Empty text="Brak płatności." />}
         </Panel>
       </div>
     </>

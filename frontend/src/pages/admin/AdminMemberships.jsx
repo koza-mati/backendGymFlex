@@ -4,11 +4,12 @@ import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import Status from '../../components/Status.jsx'
 import { fmtDay, membershipState } from '../../labels.js'
+import { SkeletonRows } from '../../components/Skeleton.jsx'
 
 export default function AdminMemberships({ run }) {
   const [clients, setClients] = useState([])
   const [clientId, setClientId] = useState('')
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useState(null)
 
   useEffect(() => {
     run(async () => {
@@ -55,7 +56,7 @@ export default function AdminMemberships({ run }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((m) => {
+            {rows?.map((m) => {
               const state = membershipState(m)
               return (
                 <tr className="table-row" key={m.membershipId}>
@@ -78,9 +79,10 @@ export default function AdminMemberships({ run }) {
             })}
           </tbody>
         </table>
-        {!rows.length && <Empty text="Brak karnetów." />}
+        {!rows && <SkeletonRows />}
+        {rows?.length === 0 && <Empty text="Brak karnetów." />}
       </div>
-      <p className="muted mt-3">Liczba karnetów: {rows.length}</p>
+      {rows && <p className="muted mt-3">Liczba karnetów: {rows.length}</p>}
     </Panel>
   )
 }

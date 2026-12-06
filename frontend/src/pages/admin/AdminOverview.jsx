@@ -5,6 +5,7 @@ import Meter from '../../components/Meter.jsx'
 import Panel from '../../components/Panel.jsx'
 import StatTile, { StatGrid } from '../../components/StatTiles.jsx'
 import { fmtDate, fmtPct, membershipState } from '../../labels.js'
+import { SkeletonRows, SkeletonTiles } from '../../components/Skeleton.jsx'
 
 const DAY = 24 * 60 * 60 * 1000
 const HIGH = 80
@@ -43,6 +44,7 @@ export default function AdminOverview({ run }) {
 
   return (
     <div className="mt-4 space-y-6">
+      {!loaded && <SkeletonTiles />}
       {loaded && (
         <StatGrid>
           <StatTile label="AKTYWNE KARNETY" value={activeCount} hint="ważne dziś i opłacone" />
@@ -104,6 +106,7 @@ export default function AdminOverview({ run }) {
               ))}
             </tbody>
           </table>
+          {!loaded && <SkeletonRows />}
           {loaded && !rows.length && <Empty text="Brak nadchodzących zajęć." />}
         </div>
       </Panel>
@@ -127,6 +130,7 @@ export default function AdminOverview({ run }) {
               ))}
             </tbody>
           </table>
+          {!loaded && <SkeletonRows />}
           {loaded && !activeClients.length && <Empty text="Brak klientów spełniających kryteria raportu." />}
         </div>
       </Panel>

@@ -6,9 +6,10 @@ import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { roleLabel, STAFF_ROLE_OPTIONS } from '../../labels.js'
+import { SkeletonRows } from '../../components/Skeleton.jsx'
 
 export default function AdminUsers({ currentUserId, run }) {
-  const [users, setUsers] = useState([])
+  const [users, setUsers] = useState(null)
   const load = useCallback(async () => setUsers(await api('/api/users/admin')), [])
   useEffect(() => {
     run(load)
@@ -93,7 +94,8 @@ function AdminUserList({ users, currentUserId, run, onChanged }) {
 
   return (
     <Panel title="Konta użytkowników">
-      {users.map((user) => (
+      {!users && <SkeletonRows rows={4} />}
+      {users?.map((user) => (
         <div className="list-row" key={user.id}>
           <div>
             <b>
@@ -114,7 +116,7 @@ function AdminUserList({ users, currentUserId, run, onChanged }) {
           )}
         </div>
       ))}
-      {!users.length && <Empty text="Brak kont użytkowników." />}
+      {users?.length === 0 && <Empty text="Brak kont użytkowników." />}
     </Panel>
   )
 }

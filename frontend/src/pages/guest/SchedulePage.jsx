@@ -18,6 +18,7 @@ import {
   purchasePeriod,
   todayIso,
 } from '../../labels.js'
+import { SkeletonCards, SkeletonLines } from '../../components/Skeleton.jsx'
 
 const freeSpots = (item) => Math.max(item.maxCapacity - item.booked, 0)
 
@@ -182,6 +183,7 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
           }
         />
         <div className="mt-6 space-y-6">
+          {!loaded && <SkeletonCards />}
           {days.map((day) => {
             const label = dayName(day.start)
             return (
@@ -256,6 +258,7 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
           }
         />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {!loaded && <SkeletonCards className="contents" />}
           {types.map((type, index) => (
             <article key={type.id} className={`card ${index === 1 ? 'card-featured' : ''}`}>
               <span className={`eyebrow ${index === 1 ? 'text-lime' : 'text-slate-400'}`}>
@@ -313,7 +316,7 @@ function NextClasses({ items, loaded }) {
           })}
         </ul>
       ) : (
-        loaded && <p className="mt-2 text-sm text-white/55">Grafik jest jeszcze pusty.</p>
+        <>{loaded ? <p className="mt-2 text-sm text-white/55">Grafik jest jeszcze pusty.</p> : <SkeletonLines />}</>
       )}
     </div>
   )

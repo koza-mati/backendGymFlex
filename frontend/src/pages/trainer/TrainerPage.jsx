@@ -7,6 +7,7 @@ import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
 import StatTile, { StatGrid } from '../../components/StatTiles.jsx'
 import { dayIso, fmtDate, fmtPct, fmtTime, plural, pluralWord, todayIso } from '../../labels.js'
+import { SkeletonRows, SkeletonTiles } from '../../components/Skeleton.jsx'
 
 const DAY = 24 * 60 * 60 * 1000
 const startOf = (item) => new Date(item.startTime).getTime()
@@ -109,6 +110,11 @@ export default function TrainerPage({ run }) {
   return (
     <>
       <SectionTitle kicker="STREFA TRENERA" title="Twoje zajęcia" />
+      {!loaded && (
+        <div className="mt-8">
+          <SkeletonTiles />
+        </div>
+      )}
       {loaded && (
         <div className="mt-8">
           <StatGrid>
@@ -150,10 +156,12 @@ export default function TrainerPage({ run }) {
         )}
         <Panel title="Nadchodzące zajęcia">
           {upcoming.map((item) => renderClass(item, isOpen(item)))}
+          {!loaded && <SkeletonRows />}
           {loaded && !upcoming.length && <Empty text="Nie masz nadchodzących zajęć." />}
         </Panel>
         <Panel title="Minione zajęcia">
           {past.map((item) => renderClass(item, isOpen(item)))}
+          {!loaded && <SkeletonRows />}
           {loaded && !past.length && <Empty text="Brak minionych zajęć." />}
         </Panel>
       </div>
