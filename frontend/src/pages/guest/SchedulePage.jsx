@@ -1,13 +1,28 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, json } from '../../api.js'
 import AsyncButton from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
+import Meter from '../../components/Meter.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
-import { fmtDayChip, fmtTime, money, PAYMENT_METHOD_OPTIONS } from '../../labels.js'
+import { dayIso, dayName, fmtLongDay, fmtTime, fmtWhen, money, PAYMENT_METHOD_OPTIONS } from '../../labels.js'
 
-export default function SchedulePage({ user, run, onAuth }) {
+const freeSpots = (item) => Math.max(item.maxCapacity - item.booked, 0)
+
+// Zajęcia przychodzą posortowane po starcie, więc wystarczy łączyć kolejne z tego samego dnia.
+const groupByDay = (classes) =>
+  classes.reduce((days, item) => {
+    const key = dayIso(item.startTime)
+    const last = days[days.length - 1]
+    if (last?.key === key) last.items.push(item)
+    else days.push({ key, start: item.startTime, items: [item] })
+    return days
+  }, [])
+
+export default function SchedulePage({ user, run, onAuth, pendingClass, onPendingHandled }) {
   const [classes, setClasses] = useState([])
   const [types, setTypes] = useState([])
+  const [loaded, setLoaded] = useState(false)
+  const [trainerId, setTrainerId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('CARD')
   const [buyingId, setBuyingId] = useState(null)
   const [myClassIds, setMyClassIds] = useState(new Set())
@@ -21,6 +36,7 @@ export default function SchedulePage({ user, run, onAuth }) {
     setClasses(classRows)
     setTypes(typeRows)
     setMyClassIds(new Set(reservations.filter((r) => r.status === 'CONFIRMED').map((r) => r.fitnessClassId)))
+    setLoaded(true)
   }, [isClient])
   useEffect(() => {
     run(load)
@@ -34,6 +50,18 @@ export default function SchedulePage({ user, run, onAuth }) {
     await load().catch(() => {})
     return reservation
   }
+
+  // Gość kliknął „Zapisz się” przed zalogowaniem – po powrocie kończymy zapis na wybrane zajęcia.
+  const pendingDone = useRef(false)
+  useEffect(() => {
+    if (!pendingClass || !loaded || pendingDone.current) return
+    pendingDone.current = true
+    onPendingHandled()
+    if (!isClient) return
+    document.getElementById(`class-${pendingClass.id}`)?.scrollIntoView({ block: 'center' })
+    if (!myClassIds.has(pendingClass.id)) reserve(pendingClass.id)
+  }, [pendingClass, loaded])
+
   // jeden zakup naraz: wszystkie przyciski "Kup karnet" czekają na odpowiedź
   const buy = async (typeId) => {
     if (buyingId !== null) return
@@ -48,73 +76,108 @@ export default function SchedulePage({ user, run, onAuth }) {
     }
   }
 
+  const trainers = useMemo(() => {
+    const byId = new Map(classes.map((item) => [String(item.trainerId), item.trainer]))
+    return [...byId].sort((a, b) => a[1].localeCompare(b[1], 'pl'))
+  }, [classes])
+  const visible = trainerId ? classes.filter((item) => String(item.trainerId) === trainerId) : classes
+  const days = groupByDay(visible)
+
+  const action = (item) => {
+    if (isClient && myClassIds.has(item.id)) return <span className="status status-green">Jesteś zapisany</span>
+    if (!freeSpots(item)) return null
+    if (isClient)
+      return (
+        <AsyncButton className="button-dark !px-4 !py-2" onClick={() => reserve(item.id)} pendingText="Zapisywanie…">
+          Zapisz się <span>→</span>
+        </AsyncButton>
+      )
+    if (!user)
+      return (
+        <button className="button-dark !px-4 !py-2" onClick={() => onAuth(item)}>
+          Zapisz się <span>→</span>
+        </button>
+      )
+    return null
+  }
+
   return (
     <>
       <section className="hero-panel">
-        <div className="relative z-10 max-w-2xl">
-          <span className="eyebrow text-lime">RUSZ SIĘ PO SWOJEMU</span>
-          <h1 className="mt-5 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl">
-            Miejsce na
-            <br />
-            <span className="text-lime">Twoją formę.</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-7 text-white/65">
-            Dobry trening zaczyna się od planu. Zobacz najbliższe zajęcia i zarezerwuj miejsce.
-          </p>
-          <a href="#classes" className="button-lime mt-7 inline-flex">
-            Zobacz grafik <span>↓</span>
-          </a>
-        </div>
-        <div className="hero-orbit">
-          <div className="hero-orbit-inner">
-            <span>MOVE</span>
-            <strong>
-              YOUR
-              <br />
-              WAY
-            </strong>
-            <span>GYMFLEX · EST. 2026</span>
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
+          <div>
+            <span className="eyebrow text-lime">RUSZ SIĘ PO SWOJEMU</span>
+            <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-white sm:text-5xl">
+              Miejsce na <span className="text-lime">Twoją formę.</span>
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-white/65 sm:text-base">
+              Dobry trening zaczyna się od planu. Wybierz zajęcia z grafiku i zarezerwuj miejsce.
+            </p>
           </div>
+          <NextClasses items={classes.slice(0, 3)} loaded={loaded} />
         </div>
       </section>
 
-      <section id="classes" className="mt-14">
-        <SectionTitle kicker="ZNAJDŹ SWÓJ RYTM" title="Nadchodzące zajęcia" aside={`${classes.length} terminów`} />
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {classes.map((item) => (
-            <article key={item.id} className="card group">
-              <div className="flex items-start justify-between">
-                <span className="date-chip">{fmtDayChip(item.startTime)}</span>
-                <span className="text-sm font-semibold text-slate-400">{fmtTime(item.startTime)}</span>
+      <section id="classes" className="mt-10">
+        <SectionTitle
+          kicker="ZNAJDŹ SWÓJ RYTM"
+          title="Nadchodzące zajęcia"
+          aside={
+            <select
+              aria-label="Trener"
+              className="field !w-auto !py-2"
+              value={trainerId}
+              onChange={(e) => setTrainerId(e.target.value)}
+            >
+              <option value="">Wszyscy trenerzy</option>
+              {trainers.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        <div className="mt-6 space-y-6">
+          {days.map((day) => {
+            const label = dayName(day.start)
+            return (
+              <div key={day.key} className="grid gap-3 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
+                <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-extrabold lg:block lg:pt-4">
+                  {label}
+                  {label !== fmtLongDay(day.start) && (
+                    <span className="block text-sm font-semibold text-slate-400">{fmtLongDay(day.start)}</span>
+                  )}
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {day.items.map((item) => (
+                    <article key={item.id} id={`class-${item.id}`} className="card group scroll-mt-6">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="date-chip">
+                          {fmtTime(item.startTime)}–{fmtTime(item.endTime)}
+                        </span>
+                        {freeSpots(item) === 1 && <span className="status status-amber">Ostatnie miejsce!</span>}
+                      </div>
+                      <h3 className="mt-4 text-xl font-extrabold">{item.title}</h3>
+                      <p className="mt-1 text-sm text-slate-500">Prowadzi: {item.trainer}</p>
+                      <div className="mt-4 flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                        <FreeSpots item={item} />
+                        {action(item)}
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
-              <h3 className="mt-5 text-xl font-extrabold">{item.title}</h3>
-              <p className="mt-1 text-sm text-slate-500">z {item.trainer}</p>
-              <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                <FreeSpots item={item} />
-                {isClient && myClassIds.has(item.id) ? (
-                  <span className="status status-green">Jesteś zapisany</span>
-                ) : isClient && item.booked >= item.maxCapacity ? (
-                  <button className="button-dark !px-4 !py-2" disabled>
-                    Brak miejsc
-                  </button>
-                ) : isClient ? (
-                  <AsyncButton
-                    className="button-dark !px-4 !py-2"
-                    onClick={() => reserve(item.id)}
-                    pendingText="Zapisywanie…"
-                  >
-                    Zapisz się <span>→</span>
-                  </AsyncButton>
-                ) : !user ? (
-                  <button className="button-outline !px-4 !py-2" onClick={onAuth}>
-                    Zaloguj się
-                  </button>
-                ) : null}
-              </div>
-            </article>
-          ))}
+            )
+          })}
         </div>
-        {!classes.length && <Empty text="Brak zaplanowanych zajęć. Wróć tu wkrótce." />}
+        {loaded && !visible.length && (
+          <Empty
+            text={
+              trainerId ? 'Ten trener nie ma teraz zaplanowanych zajęć.' : 'Brak zaplanowanych zajęć. Wróć tu wkrótce.'
+            }
+          />
+        )}
       </section>
 
       <section className="mt-16">
@@ -122,7 +185,7 @@ export default function SchedulePage({ user, run, onAuth }) {
           kicker="WYBIERZ SWÓJ PLAN"
           title="Karnety"
           aside={
-            user?.role === 'CLIENT' ? (
+            isClient ? (
               <select
                 aria-label="Metoda płatności"
                 className="field !w-auto !py-2"
@@ -136,6 +199,14 @@ export default function SchedulePage({ user, run, onAuth }) {
                   </option>
                 ))}
               </select>
+            ) : !user ? (
+              <button
+                type="button"
+                className="font-bold text-ink underline underline-offset-4"
+                onClick={() => onAuth()}
+              >
+                Zaloguj się, aby kupić karnet
+              </button>
             ) : (
               'Zakup bezpośrednio w klubie'
             )
@@ -150,7 +221,7 @@ export default function SchedulePage({ user, run, onAuth }) {
               <h3 className={`mt-3 text-xl font-extrabold ${index === 1 ? 'text-white' : 'text-ink'}`}>{type.name}</h3>
               <p className={`mt-4 text-3xl font-black ${index === 1 ? 'text-lime' : ''}`}>{money(type.price)}</p>
               <p className={`mt-1 text-sm ${index === 1 ? 'text-white/50' : 'text-slate-500'}`}>jednorazowo</p>
-              {user?.role === 'CLIENT' && (
+              {isClient && (
                 <button
                   onClick={() => buy(type.id)}
                   disabled={buyingId !== null}
@@ -174,15 +245,53 @@ export default function SchedulePage({ user, run, onAuth }) {
   )
 }
 
-function FreeSpots({ item }) {
-  const free = Math.max(item.maxCapacity - item.booked, 0)
-  if (!free) return <span className="text-sm font-semibold text-rose-600">Brak wolnych miejsc</span>
+// Zamiast ozdobnego koła w nagłówku: kilka najbliższych terminów z prawdziwego grafiku.
+function NextClasses({ items, loaded }) {
   return (
-    <span className="text-sm text-slate-500">
-      Wolne{' '}
-      <b className="text-ink">
-        {free}/{item.maxCapacity}
-      </b>
-    </span>
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <p className="eyebrow text-lime">NAJBLIŻSZE ZAJĘCIA</p>
+      {items.length ? (
+        <ul className="mt-1 divide-y divide-white/10">
+          {items.map((item) => {
+            const free = freeSpots(item)
+            return (
+              <li key={item.id}>
+                <a href={`#class-${item.id}`} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                  <span className="min-w-0 truncate">
+                    <b className="text-white">{item.title}</b>
+                    <span className="text-white/55"> · {fmtWhen(item.startTime)}</span>
+                  </span>
+                  <span className={`shrink-0 text-xs font-bold ${free ? 'text-lime' : 'text-rose-300'}`}>
+                    {free ? `Wolne ${free}/${item.maxCapacity}` : 'Brak miejsc'}
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        loaded && <p className="mt-2 text-sm text-white/55">Grafik jest jeszcze pusty.</p>
+      )}
+    </div>
+  )
+}
+
+function FreeSpots({ item }) {
+  const free = freeSpots(item)
+  const filled = item.maxCapacity ? (item.booked / item.maxCapacity) * 100 : 100
+  return (
+    <div className="min-w-0 flex-1">
+      {free ? (
+        <span className="text-sm text-slate-500">
+          Wolne{' '}
+          <b className="text-ink">
+            {free}/{item.maxCapacity}
+          </b>
+        </span>
+      ) : (
+        <span className="text-sm font-semibold text-rose-600">Brak wolnych miejsc</span>
+      )}
+      <Meter value={filled} tone={!free ? 'red' : free <= 2 ? 'amber' : 'green'} className="mt-2 w-full max-w-[9rem]" />
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test')
-const { ACCOUNTS, banner, expectToast, login } = require('./helpers')
+const { ACCOUNTS, banner, classCard, expectToast, login } = require('./helpers')
 
 const roles = [
   { name: 'klient', account: ACCOUNTS.client, navItem: 'Moje konto', heading: 'Nadchodzące zajęcia' },
@@ -30,4 +30,19 @@ test('błędne hasło pokazuje komunikat i nie loguje', async ({ page }) => {
 
   await expect(page.locator('[data-toast="error"]')).toBeVisible()
   await expect(banner(page).getByRole('button', { name: 'Zaloguj' })).toBeVisible()
+})
+
+test('gość klika „Zapisz się”, loguje się i wraca zapisany na te zajęcia', async ({ page }) => {
+  await page.goto('/')
+  await classCard(page, 'Zumba')
+    .getByRole('button', { name: /Zapisz się/ })
+    .click()
+  await expect(page.getByText(/Po zalogowaniu zapiszemy Cię na zajęcia/)).toContainText('Zumba')
+
+  await page.getByLabel('Adres e-mail').fill(ACCOUNTS.client.email)
+  await page.getByLabel('Hasło').fill(ACCOUNTS.client.password)
+  await page.getByLabel('Hasło').press('Enter')
+
+  await expectToast(page, 'Zapisano na zajęcia.', 'success')
+  await expect(classCard(page, 'Zumba').getByText('Jesteś zapisany')).toBeVisible()
 })

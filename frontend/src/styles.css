@@ -216,53 +216,11 @@ button[aria-busy='true'] {
 }
 .hero-panel {
   position: relative;
-  min-height: 390px;
+  min-height: 195px;
   overflow: hidden;
   border-radius: 1.75rem;
   background: #111827;
-  padding: 2.25rem;
-}
-.hero-orbit {
-  position: absolute;
-  right: 8%;
-  top: 50%;
-  display: grid;
-  width: 300px;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  place-items: center;
-  border: 1px solid #ffffff20;
-  border-radius: 999px;
-}
-.hero-orbit::before,
-.hero-orbit::after {
-  position: absolute;
-  inset: 15px;
-  border: 1px solid #ffffff20;
-  border-radius: 999px;
-  content: '';
-}
-.hero-orbit::after {
-  inset: 35px;
-  border-color: #c9f26980;
-}
-.hero-orbit-inner {
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
-  color: #c9f269;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-}
-.hero-orbit-inner strong {
-  color: white;
-  font-size: 2.7rem;
-  line-height: 0.9;
-  text-align: center;
-  letter-spacing: -0.06em;
+  padding: 1.5rem 2.25rem;
 }
 .eyebrow {
   font-size: 0.68rem;
@@ -433,12 +391,6 @@ button[aria-busy='true'] {
 }
 @media (max-width: 700px) {
   .hero-panel {
-    min-height: 350px;
     padding: 1.5rem;
-  }
-  .hero-orbit {
-    right: -145px;
-    width: 280px;
-    opacity: 0.48;
   }
 }

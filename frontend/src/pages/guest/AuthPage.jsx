@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { api, json, setToken } from '../../api.js'
 import { usePending } from '../../components/AsyncButton.jsx'
 import Field from '../../components/Field.jsx'
+import { fmtWhen } from '../../labels.js'
 
-export default function AuthPage({ mode, onMode, onSuccess, run }) {
+export default function AuthPage({ mode, onMode, onSuccess, run, pendingClass }) {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' })
   const register = mode === 'register'
   const [sending, wrap] = usePending()
@@ -44,6 +45,11 @@ export default function AuthPage({ mode, onMode, onSuccess, run }) {
           <p className="eyebrow text-slate-400">{register ? 'DOŁĄCZ DO NAS' : 'MIŁO CIĘ WIDZIEĆ'}</p>
           <h2 className="mt-2 text-2xl font-extrabold">{register ? 'Utwórz konto' : 'Zaloguj się'}</h2>
         </div>
+        {pendingClass && (
+          <p className="rounded-xl bg-[#f1f5e8] px-4 py-3 text-sm text-[#52632f]">
+            Po zalogowaniu zapiszemy Cię na zajęcia <b>{pendingClass.title}</b> ({fmtWhen(pendingClass.startTime)}).
+          </p>
+        )}
         {register && (
           <>
             <Field

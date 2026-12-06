@@ -74,9 +74,9 @@ test('zapis na zajęcia zmniejsza liczbę wolnych miejsc', async () => {
 test('pełne zajęcia: brak przycisku zapisu, API zwraca 409', async () => {
   const card = classCard(page, 'Pilates')
   await expect(card.getByText('Brak wolnych miejsc')).toBeVisible()
-  await expect(card.getByRole('button', { name: 'Brak miejsc' })).toBeDisabled()
+  await expect(card.getByRole('button')).toHaveCount(0)
 
-  // limit pilnuje też backend, nie tylko wyłączony przycisk
+  // limit pilnuje też backend, nie tylko brak przycisku
   const classes = await (await page.request.get('/api/classes')).json()
   const pilates = classes.find((item) => item.title === 'Pilates')
   const token = await page.evaluate(() => localStorage.getItem('gymflex-token'))

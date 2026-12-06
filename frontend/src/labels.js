@@ -72,10 +72,37 @@ export const ADMIN_TABS = [
   ['logs', 'Dziennik'],
 ]
 
-const todayIso = () => {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+// Dzień w czasie lokalnym jako YYYY-MM-DD – do grupowania grafiku i porównywania z datami karnetów.
+export const dayIso = (value) => {
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
+export const todayIso = () => dayIso(new Date())
+const tomorrowIso = () => {
+  const date = new Date()
+  date.setDate(date.getDate() + 1)
+  return dayIso(date)
+}
+
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+const fmtWeekday = (value, style) =>
+  capitalize(
+    new Intl.DateTimeFormat('pl-PL', {
+      weekday: style,
+      day: 'numeric',
+      month: style === 'long' ? 'long' : 'short',
+    }).format(new Date(value)),
+  )
+
+// „Dziś”, „Jutro”, a dalej dzień tygodnia z datą, np. „Środa, 9 grudnia”.
+export const dayName = (value, style = 'long') => {
+  const day = dayIso(value)
+  if (day === todayIso()) return 'Dziś'
+  if (day === tomorrowIso()) return 'Jutro'
+  return fmtWeekday(value, style)
+}
+export const fmtLongDay = (value) => fmtWeekday(value, 'long')
+export const fmtWhen = (value) => `${dayName(value, 'short')}, ${fmtTime(value)}`
 
 // Daty przychodzą jako YYYY-MM-DD, więc można je porównywać jak zwykłe napisy.
 export const membershipState = (membership) => {

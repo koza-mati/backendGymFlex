@@ -14,7 +14,10 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [view, setView] = useState('schedule')
   const [authMode, setAuthMode] = useState('login')
-  const openLogin = () => {
+  // zajęcia, na które gość chciał się zapisać – zapis kończy się po zalogowaniu
+  const [pendingClass, setPendingClass] = useState(null)
+  const openLogin = (classItem = null) => {
+    setPendingClass(classItem)
     setAuthMode('login')
     setView('auth')
   }
@@ -30,6 +33,7 @@ export default function App() {
       const profile = await api('/api/auth/me')
       setUser(profile)
       setView(homeView(profile.role))
+      if (profile.role !== 'CLIENT') setPendingClass(null)
     } catch {
       setToken(null)
       setUser(null)
@@ -68,6 +72,7 @@ export default function App() {
   const signOut = () => {
     setToken(null)
     setUser(null)
+    setPendingClass(null)
     setView('schedule')
     notify('success', 'Wylogowano.')
   }
@@ -75,10 +80,26 @@ export default function App() {
   if (loading) return <div className="grid min-h-screen place-items-center bg-paper text-ink">Ładowanie GymFlex…</div>
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader user={user} view={view} onNavigate={setView} onSignIn={openLogin} onSignOut={signOut} />
+      <SiteHeader user={user} view={view} onNavigate={setView} onSignIn={() => openLogin()} onSignOut={signOut} />
       <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
-        {view === 'auth' && <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />}
-        {view === 'schedule' && <SchedulePage user={user} run={run} onAuth={openLogin} />}
+        {view === 'auth' && (
+          <AuthPage
+            mode={authMode}
+            onMode={setAuthMode}
+            onSuccess={refreshProfile}
+            run={run}
+            pendingClass={pendingClass}
+          />
+        )}
+        {view === 'schedule' && (
+          <SchedulePage
+            user={user}
+            run={run}
+            onAuth={openLogin}
+            pendingClass={pendingClass}
+            onPendingHandled={() => setPendingClass(null)}
+          />
+        )}
         {view === 'account' && user?.role === 'CLIENT' && <ClientAccountPage run={run} />}
         {view === 'trainer' && user?.role === 'TRAINER' && <TrainerPage run={run} />}
         {view === 'admin' && user?.role === 'ADMIN' && <AdminPage user={user} run={run} />}
