@@ -97,6 +97,14 @@ Error responses have the form `{"message": "..."}`:
 | T4 | Attendance | `FitnessClassService.markAttendance` – only the class trainer, after the class has started, `ATTENDED` / `NO_SHOW` |
 | – | Class cancellation | `FitnessClassService.cancelClass` → `cancel_class` procedure, e-mail to participants after commit |
 
+## Tests
+
+```sh
+./mvnw test
+```
+
+Unit tests (JUnit 5 + Mockito) cover the business rules of T1, T2 and T4 and do not need a database.
+
 ## Frontend
 
 ```sh
