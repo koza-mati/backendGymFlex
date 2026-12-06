@@ -105,6 +105,35 @@ Error responses have the form `{"message": "..."}`:
 
 Unit tests (JUnit 5 + Mockito) cover the business rules of T1, T2 and T4 and do not need a database.
 
+### End-to-end tests
+
+Playwright tests in `e2e/` click through the app on the demo data: login of every role, membership purchase, reservation, full class, cancellation, attendance, cancelling a class and the admin report. They change data, so run them on a **separate database** and a second app instance (port 8082), not on `gymflex_db`.
+
+1. Build the frontend so the app serves the current UI: `cd frontend && npm run build`.
+2. Create an empty database (drop it first if it exists, so the demo dates are fresh):
+
+   ```sh
+   psql -U postgres -c "DROP DATABASE IF EXISTS gymflex_e2e" -c "CREATE DATABASE gymflex_e2e"
+   ```
+
+3. Start the app on that database with the `local` profile (Flyway loads the demo data):
+
+   ```powershell
+   $env:DB_URL = "jdbc:postgresql://localhost:5432/gymflex_e2e"
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--server.port=8082"
+   ```
+
+4. In another terminal:
+
+   ```sh
+   cd e2e
+   npm install
+   npx playwright install chromium   # once
+   npm test                          # HTML report: npm run report
+   ```
+
+`E2E_BASE_URL` changes the address (default `http://localhost:8082`; e.g. `http://localhost:5173` for the Vite dev server). `E2E_CHROMIUM_PATH` points to an already installed Chromium instead of the one from `playwright install`. Before running the tests again, recreate `gymflex_e2e` and restart the app.
+
 ## Frontend
 
 ```sh
