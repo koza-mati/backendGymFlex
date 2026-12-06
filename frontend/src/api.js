@@ -25,7 +25,7 @@ export async function api(path, options = {}) {
     try {
       const parsed = JSON.parse(body)
       message = parsed.message || parsed.error || message
-    } catch { }
+    } catch {}
     throw new Error(message)
   }
   if (response.status === 204) return null

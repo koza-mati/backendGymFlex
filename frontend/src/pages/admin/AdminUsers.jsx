@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, json } from '../../api.js'
+import Empty from '../../components/Empty.jsx'
+import Field from '../../components/Field.jsx'
+import Panel from '../../components/Panel.jsx'
+import { STAFF_ROLE_OPTIONS } from '../../labels.js'
+
+export default function AdminUsers({ run }) {
+  return (
+    <>
+      <AdminUserForm run={run} />
+      <AdminUserList run={run} />
+    </>
+  )
+}
+
+const blankUser = { firstName: '', lastName: '', email: '', password: '', role: 'TRAINER' }
+
+function AdminUserForm({ run }) {
+  const [form, setForm] = useState(blankUser)
+  const create = async (e) => {
+    e.preventDefault()
+    await run(async () => {
+      await api('/api/users', json('POST', form))
+      setForm(blankUser)
+    }, 'Utworzono konto.')
+  }
+  return (
+    <Panel title="Załóż konto trenera lub administratora">
+      <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
+        <Field label="Imię" value={form.firstName} onChange={(v) => setForm({ ...form, firstName: v })} required />
+        <Field label="Nazwisko" value={form.lastName} onChange={(v) => setForm({ ...form, lastName: v })} required />
+        <Field
+          label="E-mail"
+          type="email"
+          value={form.email}
+          onChange={(v) => setForm({ ...form, email: v })}
+          required
+        />
+        <Field
+          label="Hasło"
+          type="password"
+          value={form.password}
+          onChange={(v) => setForm({ ...form, password: v })}
+          required
+          minLength={8}
+          maxLength={72}
+        />
+        <label className="field-label">
+          Rola
+          <select className="field" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            {STAFF_ROLE_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-end">
+          <button className="button-lime w-full">
+            Utwórz konto <span>→</span>
+          </button>
+        </div>
+      </form>
+    </Panel>
+  )
+}
+
+function AdminUserList({ run }) {
+  const [users, setUsers] = useState([])
+  const load = useCallback(async () => setUsers(await api('/api/users/admin')), [])
+  useEffect(() => {
+    run(load)
+  }, [load])
+  const deactivate = (user) =>
+    run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
+
+  return (
+    <Panel title="Konta użytkowników">
+      {users.map((user) => (
+        <div className="list-row" key={user.id}>
+          <div>
+            <b>
+              {user.firstName} {user.lastName}
+            </b>
+            <p className="muted">
+              {user.email} · {user.role} · {user.active ? 'Aktywne' : 'Nieaktywne'}
+            </p>
+          </div>
+          {user.active && (
+            <button className="button-quiet text-rose-600" onClick={() => deactivate(user)}>
+              Dezaktywuj
+            </button>
+          )}
+        </div>
+      ))}
+      {!users.length && <Empty text="Brak kont użytkowników." />}
+    </Panel>
+  )
+}

@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, json } from '../../api.js'
+import Empty from '../../components/Empty.jsx'
+import SectionTitle from '../../components/SectionTitle.jsx'
+import { fmtDayChip, fmtTime, money, PAYMENT_METHOD_OPTIONS } from '../../labels.js'
+
+export default function SchedulePage({ user, run, onAuth }) {
+  const [classes, setClasses] = useState([])
+  const [types, setTypes] = useState([])
+  const [paymentMethod, setPaymentMethod] = useState('CARD')
+  const load = useCallback(async () => {
+    const [classRows, typeRows] = await Promise.all([api('/api/classes'), api('/api/membership-types')])
+    setClasses(classRows)
+    setTypes(typeRows)
+  }, [])
+  useEffect(() => {
+    run(load)
+  }, [load])
+  const reserve = (classId) =>
+    run(async () => {
+      if (!user) {
+        onAuth()
+        return null
+      }
+      return api('/api/reservations', json('POST', { fitnessClassId: classId }))
+    }, 'Zapisano na zajęcia.')
+  const buy = (typeId) =>
+    run(
+      () => api('/api/memberships/purchase', json('POST', { membershipTypeId: typeId, paymentMethod })),
+      'Karnet kupiony.',
+    )
+
+  return (
+    <>
+      <section className="hero-panel">
+        <div className="relative z-10 max-w-2xl">
+          <span className="eyebrow text-lime">RUSZ SIĘ PO SWOJEMU</span>
+          <h1 className="mt-5 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl">
+            Miejsce na
+            <br />
+            <span className="text-lime">Twoją formę.</span>
+          </h1>
+          <p className="mt-5 max-w-lg text-base leading-7 text-white/65">
+            Dobry trening zaczyna się od planu. Zobacz najbliższe zajęcia i zarezerwuj miejsce.
+          </p>
+          <a href="#classes" className="button-lime mt-7 inline-flex">
+            Zobacz grafik <span>↓</span>
+          </a>
+        </div>
+        <div className="hero-orbit">
+          <div className="hero-orbit-inner">
+            <span>MOVE</span>
+            <strong>
+              YOUR
+              <br />
+              WAY
+            </strong>
+            <span>GYMFLEX · EST. 2026</span>
+          </div>
+        </div>
+        <div className="hero-number">
+          01<span> / 04</span>
+        </div>
+      </section>
+
+      <section id="classes" className="mt-14">
+        <SectionTitle kicker="ZNAJDŹ SWÓJ RYTM" title="Nadchodzące zajęcia" aside={`${classes.length} terminów`} />
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {classes.map((item) => (
+            <article key={item.id} className="card group">
+              <div className="flex items-start justify-between">
+                <span className="date-chip">{fmtDayChip(item.startTime)}</span>
+                <span className="text-sm font-semibold text-slate-400">{fmtTime(item.startTime)}</span>
+              </div>
+              <h3 className="mt-5 text-xl font-extrabold">{item.title}</h3>
+              <p className="mt-1 text-sm text-slate-500">z {item.trainer}</p>
+              <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                <span className="text-sm text-slate-500">
+                  Limit <b className="text-ink">{item.maxCapacity}</b> osób
+                </span>
+                {user?.role === 'CLIENT' ? (
+                  <button className="button-dark !px-4 !py-2" onClick={() => reserve(item.id)}>
+                    Zapisz się <span>→</span>
+                  </button>
+                ) : !user ? (
+                  <button className="button-outline !px-4 !py-2" onClick={onAuth}>
+                    Zaloguj się
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+        {!classes.length && <Empty text="Brak zaplanowanych zajęć. Wróć tu wkrótce." />}
+      </section>
+
+      <section className="mt-16">
+        <SectionTitle
+          kicker="WYBIERZ SWÓJ PLAN"
+          title="Karnety"
+          aside={
+            user?.role === 'CLIENT' ? (
+              <select
+                aria-label="Metoda płatności"
+                className="field !w-auto !py-2"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+              >
+                {PAYMENT_METHOD_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              'Zakup bezpośrednio w klubie'
+            )
+          }
+        />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {types.map((type, index) => (
+            <article key={type.id} className={`card ${index === 1 ? 'card-featured' : ''}`}>
+              <span className={`eyebrow ${index === 1 ? 'text-lime' : 'text-slate-400'}`}>
+                {type.durationDays} DNI DOSTĘPU
+              </span>
+              <h3 className={`mt-3 text-xl font-extrabold ${index === 1 ? 'text-white' : 'text-ink'}`}>{type.name}</h3>
+              <p className={`mt-4 text-3xl font-black ${index === 1 ? 'text-lime' : ''}`}>{money(type.price)}</p>
+              <p className={`mt-1 text-sm ${index === 1 ? 'text-white/50' : 'text-slate-500'}`}>jednorazowo</p>
+              {user?.role === 'CLIENT' && (
+                <button
+                  onClick={() => buy(type.id)}
+                  className={`mt-6 w-full ${index === 1 ? 'button-lime' : 'button-outline'}`}
+                >
+                  Kup karnet <span>→</span>
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}

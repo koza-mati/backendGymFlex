@@ -1,0 +1,30 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../../api.js'
+import Empty from '../../components/Empty.jsx'
+import Panel from '../../components/Panel.jsx'
+import { fmtDate } from '../../labels.js'
+
+export default function AdminLogs({ run }) {
+  const [logs, setLogs] = useState([])
+  const load = useCallback(async () => setLogs(await api('/api/audit-logs')), [])
+  useEffect(() => {
+    run(load)
+  }, [load])
+
+  return (
+    <Panel title="Dziennik zdarzeń">
+      {logs.map((log) => (
+        <div className="list-row" key={log.id}>
+          <div>
+            <b>{log.action}</b>
+            <p className="muted">
+              {log.details} · użytkownik #{log.userId ?? 'system'}
+            </p>
+          </div>
+          <span className="muted">{fmtDate(log.createdAt)}</span>
+        </div>
+      ))}
+      {!logs.length && <Empty text="Dziennik jest pusty." />}
+    </Panel>
+  )
+}
