@@ -8,6 +8,7 @@ import { money, PAYMENT_STATUS_OPTIONS } from '../../labels.js'
 export default function AdminPayments({ run }) {
   const [rows, setRows] = useState([])
   const confirm = useConfirm()
+  const [savingId, setSavingId] = useState(null)
   const load = useCallback(async () => setRows(await api('/api/payments')), [])
   useEffect(() => {
     run(load)
@@ -19,11 +20,16 @@ export default function AdminPayments({ run }) {
       message: `Płatność #${payment.id} (${money(payment.amount)}): ${statusLabel(payment.status)} → ${statusLabel(status)}. Karnet bez opłaconej płatności nie uprawnia do zapisów na zajęcia.`,
       confirmLabel: 'Zmień status',
     })
-    if (ok)
-      run(
+    if (!ok) return
+    setSavingId(payment.id)
+    try {
+      await run(
         () => api(`/api/payments/${payment.id}/status`, json('PATCH', { status })),
         'Zmieniono status płatności.',
       ).then(load)
+    } finally {
+      setSavingId(null)
+    }
   }
 
   return (
@@ -42,6 +48,7 @@ export default function AdminPayments({ run }) {
               aria-label="Zmień status płatności"
               className="field !w-auto !py-2"
               value={p.status}
+              disabled={savingId === p.id}
               onChange={(e) => changeStatus(p, e.target.value)}
             >
               {PAYMENT_STATUS_OPTIONS.map(([value, label]) => (

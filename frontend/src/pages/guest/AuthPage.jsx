@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { api, json, setToken } from '../../api.js'
+import { usePending } from '../../components/AsyncButton.jsx'
 import Field from '../../components/Field.jsx'
 
 export default function AuthPage({ mode, onMode, onSuccess, run }) {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' })
   const register = mode === 'register'
-  const submit = async (event) => {
-    event.preventDefault()
+  const [sending, wrap] = usePending()
+  const submit = wrap(async () => {
     const result = await run(
       () => api(`/api/auth/${register ? 'register' : 'login'}`, json('POST', form)),
       register ? 'Konto utworzone.' : 'Zalogowano.',
@@ -15,7 +16,7 @@ export default function AuthPage({ mode, onMode, onSuccess, run }) {
       setToken(result.token)
       await onSuccess()
     }
-  }
+  })
   return (
     <section className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl shadow-slate-900/5 md:grid-cols-2">
       <div className="relative flex min-h-72 flex-col justify-between overflow-hidden bg-ink p-8 text-white md:p-10">
@@ -32,7 +33,13 @@ export default function AuthPage({ mode, onMode, onSuccess, run }) {
           Zarezerwuj miejsce, wybierz karnet i miej swój plan treningowy zawsze pod ręką.
         </p>
       </div>
-      <form onSubmit={submit} className="space-y-4 p-8 md:p-10">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+        className="space-y-4 p-8 md:p-10"
+      >
         <div>
           <p className="eyebrow text-slate-400">{register ? 'DOŁĄCZ DO NAS' : 'MIŁO CIĘ WIDZIEĆ'}</p>
           <h2 className="mt-2 text-2xl font-extrabold">{register ? 'Utwórz konto' : 'Zaloguj się'}</h2>
@@ -69,8 +76,8 @@ export default function AuthPage({ mode, onMode, onSuccess, run }) {
           minLength={register ? 8 : undefined}
           maxLength={72}
         />
-        <button className="button-lime w-full" type="submit">
-          {register ? 'Utwórz konto' : 'Zaloguj się'} <span>→</span>
+        <button className="button-lime w-full" type="submit" disabled={sending} aria-busy={sending || undefined}>
+          {sending ? 'Chwileczkę…' : register ? 'Utwórz konto' : 'Zaloguj się'} <span>→</span>
         </button>
         <p className="pt-2 text-center text-sm text-slate-500">
           {register ? 'Masz już konto?' : 'Nie masz konta?'}{' '}

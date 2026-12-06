@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api.js'
+import AsyncButton from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
@@ -50,9 +51,13 @@ export default function ClientAccountPage({ run }) {
                 </p>
               </div>
               {r.status === 'CONFIRMED' && new Date(r.startTime) > new Date() ? (
-                <button className="button-quiet" onClick={() => cancel(r.reservationId)}>
+                <AsyncButton
+                  className="button-quiet"
+                  onClick={() => cancel(r.reservationId)}
+                  pendingText="Wypisywanie…"
+                >
                   Wypisz
-                </button>
+                </AsyncButton>
               ) : (
                 <Status value={r.status} />
               )}

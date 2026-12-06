@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
+import AsyncButton, { usePending } from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
@@ -18,6 +19,7 @@ export default function AdminClasses({ run }) {
   const [form, setForm] = useState(blankClass)
   const [editingId, setEditingId] = useState(null)
   const confirm = useConfirm()
+  const [saving, wrap] = usePending()
   const load = useCallback(async () => {
     const [items, users] = await Promise.all([api('/api/classes'), api('/api/users/trainers')])
     setClasses(items)
@@ -27,8 +29,7 @@ export default function AdminClasses({ run }) {
     run(load)
   }, [load])
 
-  const submit = async (event) => {
-    event.preventDefault()
+  const save = wrap(async () => {
     const method = editingId ? 'PUT' : 'POST'
     const body = {
       ...form,
@@ -42,9 +43,9 @@ export default function AdminClasses({ run }) {
     if (ok) {
       setForm(blankClass)
       setEditingId(null)
-      load()
+      await load()
     }
-  }
+  })
   const edit = (item) => {
     setEditingId(item.id)
     setForm({
@@ -65,13 +66,19 @@ export default function AdminClasses({ run }) {
       message: `Zajęcia „${item.title}” (${fmtDate(item.startTime)}) zostaną odwołane, wszystkie rezerwacje anulowane, a zapisani klienci dostaną e-mail. Tej operacji nie można cofnąć.`,
       confirmLabel: 'Odwołaj zajęcia',
     })
-    if (ok) run(() => api(`/api/classes/${item.id}`, { method: 'DELETE' }), 'Zajęcia odwołane.').then(load)
+    if (ok) await run(() => api(`/api/classes/${item.id}`, { method: 'DELETE' }), 'Zajęcia odwołane.').then(load)
   }
 
   return (
     <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
       <Panel title={editingId ? 'Edytuj zajęcia' : 'Dodaj zajęcia'}>
-        <form className="space-y-3" onSubmit={submit}>
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
+        >
           <Field label="Nazwa" value={form.title} onChange={(v) => setForm({ ...form, title: v })} required />
           <Field
             label="Limit miejsc"
@@ -110,8 +117,8 @@ export default function AdminClasses({ run }) {
             onChange={(v) => setForm({ ...form, endTime: v })}
             required
           />
-          <button className="button-lime w-full">
-            {editingId ? 'Zapisz zmiany' : 'Dodaj do grafiku'} <span>→</span>
+          <button className="button-lime w-full" disabled={saving} aria-busy={saving || undefined}>
+            {saving ? 'Zapisywanie…' : editingId ? 'Zapisz zmiany' : 'Dodaj do grafiku'} <span>→</span>
           </button>
           {editingId && (
             <button type="button" className="button-outline w-full" onClick={cancelEdit}>
@@ -133,9 +140,9 @@ export default function AdminClasses({ run }) {
               <button className="button-quiet" onClick={() => edit(item)}>
                 Edytuj
               </button>
-              <button className="button-quiet text-rose-600" onClick={() => cancelClass(item)}>
+              <AsyncButton className="button-quiet text-rose-600" onClick={() => cancelClass(item)}>
                 Odwołaj
-              </button>
+              </AsyncButton>
             </div>
           </div>
         ))}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
+import AsyncButton from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
 import { fmtDayChip, fmtTime, money, PAYMENT_METHOD_OPTIONS } from '../../labels.js'
@@ -8,6 +9,7 @@ export default function SchedulePage({ user, run, onAuth }) {
   const [classes, setClasses] = useState([])
   const [types, setTypes] = useState([])
   const [paymentMethod, setPaymentMethod] = useState('CARD')
+  const [buyingId, setBuyingId] = useState(null)
   const load = useCallback(async () => {
     const [classRows, typeRows] = await Promise.all([api('/api/classes'), api('/api/membership-types')])
     setClasses(classRows)
@@ -24,11 +26,19 @@ export default function SchedulePage({ user, run, onAuth }) {
       }
       return api('/api/reservations', json('POST', { fitnessClassId: classId }))
     }, 'Zapisano na zajęcia.')
-  const buy = (typeId) =>
-    run(
-      () => api('/api/memberships/purchase', json('POST', { membershipTypeId: typeId, paymentMethod })),
-      'Karnet kupiony.',
-    )
+  // only one purchase at a time: all "buy" buttons stay disabled until the request finishes
+  const buy = async (typeId) => {
+    if (buyingId !== null) return
+    setBuyingId(typeId)
+    try {
+      await run(
+        () => api('/api/memberships/purchase', json('POST', { membershipTypeId: typeId, paymentMethod })),
+        'Karnet kupiony.',
+      )
+    } finally {
+      setBuyingId(null)
+    }
+  }
 
   return (
     <>
@@ -79,9 +89,13 @@ export default function SchedulePage({ user, run, onAuth }) {
                   Limit <b className="text-ink">{item.maxCapacity}</b> osób
                 </span>
                 {user?.role === 'CLIENT' ? (
-                  <button className="button-dark !px-4 !py-2" onClick={() => reserve(item.id)}>
+                  <AsyncButton
+                    className="button-dark !px-4 !py-2"
+                    onClick={() => reserve(item.id)}
+                    pendingText="Zapisywanie…"
+                  >
                     Zapisz się <span>→</span>
-                  </button>
+                  </AsyncButton>
                 ) : !user ? (
                   <button className="button-outline !px-4 !py-2" onClick={onAuth}>
                     Zaloguj się
@@ -104,6 +118,7 @@ export default function SchedulePage({ user, run, onAuth }) {
                 aria-label="Metoda płatności"
                 className="field !w-auto !py-2"
                 value={paymentMethod}
+                disabled={buyingId !== null}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               >
                 {PAYMENT_METHOD_OPTIONS.map(([value, label]) => (
@@ -129,9 +144,17 @@ export default function SchedulePage({ user, run, onAuth }) {
               {user?.role === 'CLIENT' && (
                 <button
                   onClick={() => buy(type.id)}
+                  disabled={buyingId !== null}
+                  aria-busy={buyingId === type.id || undefined}
                   className={`mt-6 w-full ${index === 1 ? 'button-lime' : 'button-outline'}`}
                 >
-                  Kup karnet <span>→</span>
+                  {buyingId === type.id ? (
+                    'Przetwarzanie płatności…'
+                  ) : (
+                    <>
+                      Kup karnet <span>→</span>
+                    </>
+                  )}
                 </button>
               )}
             </article>

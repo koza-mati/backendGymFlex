@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
+import AsyncButton, { usePending } from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
@@ -19,16 +20,22 @@ const blankUser = { firstName: '', lastName: '', email: '', password: '', role: 
 
 function AdminUserForm({ run }) {
   const [form, setForm] = useState(blankUser)
-  const create = async (e) => {
-    e.preventDefault()
+  const [saving, wrap] = usePending()
+  const create = wrap(async () => {
     await run(async () => {
       await api('/api/users', json('POST', form))
       setForm(blankUser)
     }, 'Utworzono konto.')
-  }
+  })
   return (
     <Panel title="Załóż konto trenera lub administratora">
-      <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          create()
+        }}
+        className="grid gap-4 sm:grid-cols-2"
+      >
         <Field label="Imię" value={form.firstName} onChange={(v) => setForm({ ...form, firstName: v })} required />
         <Field label="Nazwisko" value={form.lastName} onChange={(v) => setForm({ ...form, lastName: v })} required />
         <Field
@@ -58,8 +65,8 @@ function AdminUserForm({ run }) {
           </select>
         </label>
         <div className="flex items-end">
-          <button className="button-lime w-full">
-            Utwórz konto <span>→</span>
+          <button className="button-lime w-full" disabled={saving} aria-busy={saving || undefined}>
+            {saving ? 'Zapisywanie…' : 'Utwórz konto'} <span>→</span>
           </button>
         </div>
       </form>
@@ -80,7 +87,7 @@ function AdminUserList({ run }) {
       message: `Logowanie na konto ${user.firstName} ${user.lastName} (${user.email}) zostanie zablokowane. Dane i historia konta zostaną zachowane.`,
       confirmLabel: 'Dezaktywuj konto',
     })
-    if (ok) run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
+    if (ok) await run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
   }
 
   return (
@@ -96,9 +103,9 @@ function AdminUserList({ run }) {
             </p>
           </div>
           {user.active && (
-            <button className="button-quiet text-rose-600" onClick={() => deactivate(user)}>
+            <AsyncButton className="button-quiet text-rose-600" onClick={() => deactivate(user)}>
               Dezaktywuj
-            </button>
+            </AsyncButton>
           )}
         </div>
       ))}

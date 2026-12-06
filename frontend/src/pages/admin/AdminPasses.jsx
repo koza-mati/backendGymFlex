@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
+import AsyncButton, { usePending } from '../../components/AsyncButton.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
@@ -12,13 +13,13 @@ export default function AdminPasses({ run }) {
   const [form, setForm] = useState(blankPass)
   const [editingId, setEditingId] = useState(null)
   const confirm = useConfirm()
+  const [saving, wrap] = usePending()
   const load = useCallback(async () => setTypes(await api('/api/membership-types')), [])
   useEffect(() => {
     run(load)
   }, [load])
 
-  const submit = async (e) => {
-    e.preventDefault()
+  const save = wrap(async () => {
     const body = { ...form, price: Number(form.price), durationDays: Number(form.durationDays) }
     const ok = await run(
       () =>
@@ -31,9 +32,9 @@ export default function AdminPasses({ run }) {
     if (ok) {
       setForm(blankPass)
       setEditingId(null)
-      load()
+      await load()
     }
-  }
+  })
   const cancelEdit = () => {
     setEditingId(null)
     setForm(blankPass)
@@ -44,13 +45,20 @@ export default function AdminPasses({ run }) {
       message: `„${item.name}” zniknie z oferty i nie będzie można go kupić. Karnety już kupione pozostają ważne.`,
       confirmLabel: 'Wycofaj karnet',
     })
-    if (ok) run(() => api(`/api/membership-types/${item.id}`, { method: 'DELETE' }), 'Karnet wycofany.').then(load)
+    if (ok)
+      await run(() => api(`/api/membership-types/${item.id}`, { method: 'DELETE' }), 'Karnet wycofany.').then(load)
   }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[0.7fr_1.3fr]">
       <Panel title={editingId ? 'Edytuj typ karnetu' : 'Dodaj typ karnetu'}>
-        <form className="space-y-4" onSubmit={submit}>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
+        >
           <Field label="Nazwa" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
           <Field
             label="Cena (PLN)"
@@ -69,8 +77,8 @@ export default function AdminPasses({ run }) {
             onChange={(v) => setForm({ ...form, durationDays: v })}
             required
           />
-          <button className="button-lime w-full">
-            {editingId ? 'Zapisz zmiany' : 'Dodaj karnet'} <span>→</span>
+          <button className="button-lime w-full" disabled={saving} aria-busy={saving || undefined}>
+            {saving ? 'Zapisywanie…' : editingId ? 'Zapisz zmiany' : 'Dodaj karnet'} <span>→</span>
           </button>
           {editingId && (
             <button type="button" className="button-outline w-full" onClick={cancelEdit}>
@@ -99,9 +107,9 @@ export default function AdminPasses({ run }) {
                 >
                   Edytuj
                 </button>
-                <button className="button-quiet text-rose-600" onClick={() => withdraw(item)}>
+                <AsyncButton className="button-quiet text-rose-600" onClick={() => withdraw(item)}>
                   Wycofaj
-                </button>
+                </AsyncButton>
               </div>
             )}
           </div>

@@ -34,6 +34,15 @@ select {
 button {
   cursor: pointer;
 }
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none !important;
+}
+button[aria-busy='true'] {
+  cursor: progress;
+}
 .nav-link {
   color: #64748b;
   font-size: 0.875rem;

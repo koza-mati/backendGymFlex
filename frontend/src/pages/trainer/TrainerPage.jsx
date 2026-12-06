@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
+import { usePending } from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
@@ -84,20 +85,21 @@ function Participants({ item, people, run, onMarked }) {
 }
 
 function AttendanceActions({ item, person, run, onDone }) {
-  const mark = async (status) => {
+  const [pending, wrap] = usePending()
+  const mark = wrap(async (status) => {
     await run(
       () => api(`/api/classes/${item.id}/reservations/${person.reservationId}/attendance`, json('PUT', { status })),
       `${status === 'ATTENDED' ? 'Obecność' : 'Nieobecność'} zapisana: ${person.userFullName}.`,
     )
     // refresh also after an error (e.g. someone already marked it) to show the current state
-    onDone()
-  }
+    await onDone()
+  })
   return (
     <div className="flex gap-2">
-      <button className="button-mini" onClick={() => mark('ATTENDED')}>
+      <button className="button-mini" disabled={pending} onClick={() => mark('ATTENDED')}>
         Obecny
       </button>
-      <button className="button-mini button-mini-muted" onClick={() => mark('NO_SHOW')}>
+      <button className="button-mini button-mini-muted" disabled={pending} onClick={() => mark('NO_SHOW')}>
         Nieobecny
       </button>
     </div>
