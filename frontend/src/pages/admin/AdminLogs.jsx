@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api.js'
 import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
-import { fmtDate } from '../../labels.js'
+import { auditActionLabel, fmtDate } from '../../labels.js'
 
 export default function AdminLogs({ run }) {
   const [logs, setLogs] = useState([])
@@ -16,9 +16,9 @@ export default function AdminLogs({ run }) {
       {logs.map((log) => (
         <div className="list-row" key={log.id}>
           <div>
-            <b>{log.action}</b>
+            <b>{auditActionLabel(log.action)}</b>
             <p className="muted">
-              {log.details} · użytkownik #{log.userId ?? 'system'}
+              {log.details} · {log.userFullName ?? 'system'}
             </p>
           </div>
           <span className="muted">{fmtDate(log.createdAt)}</span>

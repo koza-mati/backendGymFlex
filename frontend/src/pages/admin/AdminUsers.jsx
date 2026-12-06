@@ -5,7 +5,7 @@ import Empty from '../../components/Empty.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
-import { STAFF_ROLE_OPTIONS } from '../../labels.js'
+import { roleLabel, STAFF_ROLE_OPTIONS } from '../../labels.js'
 
 export default function AdminUsers({ run }) {
   return (
@@ -99,7 +99,7 @@ function AdminUserList({ run }) {
               {user.firstName} {user.lastName}
             </b>
             <p className="muted">
-              {user.email} · {user.role} · {user.active ? 'Aktywne' : 'Nieaktywne'}
+              {user.email} · {roleLabel(user.role)} · {user.active ? 'Aktywne' : 'Nieaktywne'}
             </p>
           </div>
           {user.active && (

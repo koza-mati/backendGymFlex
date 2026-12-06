@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 public class PaymentResponseDto {
     private Long id;
     private Long membershipId;
+    private String membershipTypeName;
+    private String clientFullName;
     private BigDecimal amount;
     private String method;
     private String status;

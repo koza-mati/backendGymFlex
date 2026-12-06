@@ -24,7 +24,10 @@ public class AuditLogService {
         return auditLogRepository.findAll().stream().map(entity -> {
             AuditLogResponseDto dto = new AuditLogResponseDto();
             dto.setId(entity.getId());
-            dto.setUserId(entity.getUsers() == null ? null : entity.getUsers().getId());
+            if (entity.getUsers() != null) {
+                dto.setUserId(entity.getUsers().getId());
+                dto.setUserFullName(entity.getUsers().getFirstName() + " " + entity.getUsers().getLastName());
+            }
             dto.setAction(entity.getAction());
             dto.setEntityName(entity.getEntityName());
             dto.setEntityId(entity.getEntityId());

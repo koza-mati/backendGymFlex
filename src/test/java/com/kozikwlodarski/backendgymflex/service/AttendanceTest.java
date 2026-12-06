@@ -65,8 +65,14 @@ class AttendanceTest {
         fitnessClass.setStartTime(LocalDateTime.now().minusMinutes(15));
         fitnessClass.setEndTime(LocalDateTime.now().plusMinutes(45));
 
+        UsersEntity client = new UsersEntity();
+        client.setId(4L);
+        client.setFirstName("Katarzyna");
+        client.setLastName("Kowalska");
+
         reservation = new ReservationEntity();
         reservation.setId(77L);
+        reservation.setUsers(client);
         reservation.setStatus("CONFIRMED");
     }
 
@@ -89,6 +95,7 @@ class AttendanceTest {
         verify(auditLogRepository).save(audit.capture());
         assertThat(audit.getValue().getAction()).isEqualTo("ATTENDANCE_MARKED");
         assertThat(audit.getValue().getEntityId()).isEqualTo(77L);
+        assertThat(audit.getValue().getDetails()).isEqualTo("Obecność: Katarzyna Kowalska");
     }
 
     @Test
@@ -114,11 +121,6 @@ class AttendanceTest {
 
     @Test
     void participantsIncludeAlreadyMarkedReservations() {
-        UsersEntity client = new UsersEntity();
-        client.setId(4L);
-        client.setFirstName("Katarzyna");
-        client.setLastName("Kowalska");
-        reservation.setUsers(client);
         reservation.setStatus("ATTENDED");
         when(fitnessClassRepository.findById(10L)).thenReturn(Optional.of(fitnessClass));
         when(userRepository.findByEmail(TRAINER_EMAIL)).thenReturn(Optional.of(trainer));

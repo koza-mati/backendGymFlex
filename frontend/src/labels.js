@@ -26,6 +26,34 @@ export const STAFF_ROLE_OPTIONS = [
   ['ADMIN', 'Administrator'],
 ]
 
+const fromOptions = (options) => Object.fromEntries(options)
+const lookup = (labels) => (value) => labels[value] ?? value
+
+// Reservation and payment statuses share one badge component.
+const STATUS_LABELS = {
+  CONFIRMED: 'Potwierdzona',
+  CANCELLED: 'Anulowana',
+  ATTENDED: 'Obecność',
+  NO_SHOW: 'Nieobecność',
+  PENDING: 'Oczekuje',
+  ...fromOptions(PAYMENT_STATUS_OPTIONS),
+}
+export const statusLabel = lookup(STATUS_LABELS)
+
+export const paymentMethodLabel = lookup(fromOptions(PAYMENT_METHOD_OPTIONS))
+
+export const roleLabel = lookup({ CLIENT: 'Klient', ...fromOptions(STAFF_ROLE_OPTIONS) })
+
+export const auditActionLabel = lookup({
+  MEMBERSHIP_PURCHASED: 'Zakup karnetu',
+  RESERVATION_CREATED: 'Zapis na zajęcia',
+  RESERVATION_CANCELLED: 'Wypisanie z zajęć',
+  ATTENDANCE_MARKED: 'Oznaczenie obecności',
+  PAYMENT_STATUS_CHANGED: 'Zmiana statusu płatności',
+  USER_DEACTIVATED: 'Dezaktywacja konta',
+  CLASS_CANCELLED: 'Odwołanie zajęć',
+})
+
 export const ADMIN_TABS = [
   ['overview', 'Przegląd'],
   ['classes', 'Grafik'],

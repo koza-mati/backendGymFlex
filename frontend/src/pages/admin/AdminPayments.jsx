@@ -3,7 +3,7 @@ import { api, json } from '../../api.js'
 import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import Status from '../../components/Status.jsx'
-import { money, PAYMENT_STATUS_OPTIONS } from '../../labels.js'
+import { money, PAYMENT_STATUS_OPTIONS, paymentMethodLabel, statusLabel } from '../../labels.js'
 
 export default function AdminPayments({ run }) {
   const [rows, setRows] = useState([])
@@ -13,11 +13,10 @@ export default function AdminPayments({ run }) {
   useEffect(() => {
     run(load)
   }, [load])
-  const statusLabel = (status) => PAYMENT_STATUS_OPTIONS.find(([value]) => value === status)?.[1] ?? status
   const changeStatus = async (payment, status) => {
     const ok = await confirm({
       title: 'Zmienić status płatności?',
-      message: `Płatność #${payment.id} (${money(payment.amount)}): ${statusLabel(payment.status)} → ${statusLabel(status)}. Karnet bez opłaconej płatności nie uprawnia do zapisów na zajęcia.`,
+      message: `${payment.clientFullName}, ${payment.membershipTypeName} (${money(payment.amount)}): ${statusLabel(payment.status)} → ${statusLabel(status)}. Karnet bez opłaconej płatności nie uprawnia do zapisów na zajęcia.`,
       confirmLabel: 'Zmień status',
     })
     if (!ok) return
@@ -39,7 +38,7 @@ export default function AdminPayments({ run }) {
           <div>
             <b>{money(p.amount)}</b>
             <p className="muted">
-              Płatność #{p.id} · {p.method} · karnet #{p.membershipId}
+              {p.clientFullName} · {p.membershipTypeName} · {paymentMethodLabel(p.method)}
             </p>
           </div>
           <div className="flex items-center gap-3">

@@ -5,7 +5,7 @@ import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
 import Status from '../../components/Status.jsx'
-import { fmtDate, money } from '../../labels.js'
+import { fmtDate, fmtDay, money, paymentMethodLabel } from '../../labels.js'
 
 export default function ClientAccountPage({ run }) {
   const [data, setData] = useState({ memberships: [], reservations: [], payments: [] })
@@ -33,7 +33,7 @@ export default function ClientAccountPage({ run }) {
               <div>
                 <b>{m.membershipTypeName}</b>
                 <p className="muted">
-                  {m.startDate} — {m.endDate}
+                  {fmtDay(m.startDate)} – {fmtDay(m.endDate)}
                 </p>
               </div>
               <Status value={m.paymentStatus} />
@@ -73,7 +73,7 @@ export default function ClientAccountPage({ run }) {
               <div>
                 <b>{money(p.amount)}</b>
                 <p className="muted">
-                  {p.method} · {p.paidAt ? fmtDate(p.paidAt) : 'oczekuje'}
+                  {p.membershipTypeName} · {paymentMethodLabel(p.method)} · {p.paidAt ? fmtDate(p.paidAt) : 'oczekuje'}
                 </p>
               </div>
               <Status value={p.status} />

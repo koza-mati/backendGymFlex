@@ -124,7 +124,8 @@ public class FitnessClassService {
         auditLog.setAction("ATTENDANCE_MARKED");
         auditLog.setEntityName("RESERVATIONS");
         auditLog.setEntityId(reservationId);
-        auditLog.setDetails("Oznaczono status: " + request.getStatus());
+        auditLog.setDetails(("ATTENDED".equals(request.getStatus()) ? "Obecność" : "Nieobecność")
+                + ": " + reservation.getUsers().getFirstName() + " " + reservation.getUsers().getLastName());
         auditLogRepository.save(auditLog);
     }
 

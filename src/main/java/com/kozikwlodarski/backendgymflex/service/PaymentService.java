@@ -2,6 +2,7 @@ package com.kozikwlodarski.backendgymflex.service;
 
 import com.kozikwlodarski.backendgymflex.exception.NotFoundException;
 import com.kozikwlodarski.backendgymflex.entity.PaymentsEntity;
+import com.kozikwlodarski.backendgymflex.entity.UsersEntity;
 import com.kozikwlodarski.backendgymflex.repository.PaymentRepository;
 import com.kozikwlodarski.backendgymflex.repository.UserRepository;
 import com.kozikwlodarski.backendgymflex.dto.response.PaymentResponseDto;
@@ -56,7 +57,12 @@ public class PaymentService {
         auditLog.setAction("PAYMENT_STATUS_CHANGED");
         auditLog.setEntityName("PAYMENTS");
         auditLog.setEntityId(payment.getId());
-        auditLog.setDetails("Nowy status płatności: " + status);
+        auditLog.setDetails("Nowy status płatności: " + switch (status) {
+            case "PAID" -> "opłacona";
+            case "FAILED" -> "nieudana";
+            case "REFUNDED" -> "zwrócona";
+            default -> "oczekuje";
+        });
         auditLogRepository.save(auditLog);
         return toResponse(payment);
     }
@@ -65,6 +71,9 @@ public class PaymentService {
         PaymentResponseDto dto = new PaymentResponseDto();
         dto.setId(payment.getId());
         dto.setMembershipId(payment.getMembershipEntity().getId());
+        dto.setMembershipTypeName(payment.getMembershipEntity().getMembershipType().getName());
+        UsersEntity client = payment.getMembershipEntity().getUsers();
+        dto.setClientFullName(client.getFirstName() + " " + client.getLastName());
         dto.setAmount(payment.getAmount());
         dto.setMethod(payment.getMethod());
         dto.setStatus(payment.getStatus());

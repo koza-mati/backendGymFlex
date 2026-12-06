@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public class AuditLogResponseDto {
     private Long id;
     private Long userId;
+    private String userFullName;
     private String action;
     private String entityName;
     private Long entityId;
