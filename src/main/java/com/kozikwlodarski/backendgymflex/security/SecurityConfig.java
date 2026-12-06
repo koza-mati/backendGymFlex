@@ -24,12 +24,10 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-// BRAK ADNOTACJI @RequiredArgsConstructor - omijamy konflikt z JDK 27!
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
 
-    // Jawny konstruktor
     public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
     }
@@ -42,7 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico", "/favicon.svg").permitAll()
-                        // Spring przekazuje bledy (403, 404, 500) do /error - bez tego kazdy blad wygladalby jak 401
+                        // Spring przekierowuje błędy na /error; gdyby ten adres wymagał logowania, każdy błąd kończyłby się 401
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/classes/occupancy").hasRole("ADMIN")
@@ -69,7 +67,7 @@ public class SecurityConfig {
                 )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                        // Zła rola: 403 z komunikatem w tym samym formacie co ApiExceptionHandler
+                        // zła rola: 403 w tym samym formacie {"message": ...} co pozostałe błędy API
                         .accessDeniedHandler((request, response, exception) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
                             response.setContentType("application/json;charset=UTF-8");
@@ -85,11 +83,9 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-        // Przekazujemy userDetailsService bezpośrednio do konstruktora, zgodnie z wymogiem tej wersji Spring Security
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
         authProvider.setUserDetailsService(userDetailsService);
 
-        // Encoder ustawiamy nadal przez setter
         authProvider.setPasswordEncoder(passwordEncoder);
 
         return authProvider;

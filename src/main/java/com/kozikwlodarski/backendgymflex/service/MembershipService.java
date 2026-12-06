@@ -13,9 +13,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Serwis obsługujący logikę zarządzania posiadanymi karnetami klientów.
- */
 @Service
 @RequiredArgsConstructor
 public class MembershipService {
@@ -33,9 +30,7 @@ public class MembershipService {
     }
 
     /**
-     * Podgląd karnetów klientów przez administratora: okres ważności i status płatności.
-     *
-     * @param userId opcjonalny filtr - karnety jednego klienta
+     * Karnety klientów dla administratora; {@code userId = null} oznacza wszystkich.
      */
     @Transactional(readOnly = true)
     public List<MembershipResponseDto> getAllMemberships(Long userId) {
@@ -65,17 +60,12 @@ public class MembershipService {
     }
 
     /**
-     * TRANSAKCJA 2 (Wymóg WB.03): Zakup nowego karnetu.
-     * Zapewnia spójność operacji (ACID). Zapisuje karnet, symuluje płatność i dodaje wpis do logów audytowych.
-     * W przypadku jakiegokolwiek błędu, Spring wykonuje automatyczny ROLLBACK całej transakcji.
-     *
-     * @param requestDto dane wejściowe zakupu (ID użytkownika, ID typu karnetu, metoda płatności)
-     * @return MembershipResponseDto podsumowanie utworzonego karnetu
+     * T2 – zakup karnetu (WB.03). Karnet, płatność i wpis w dzienniku zapisują się razem albo wcale.
+     * Wiersz klienta jest blokowany, żeby dwa równoległe zakupy nie dostały tej samej daty startu.
      */
     @Transactional
     public MembershipResponseDto purchaseMembership(PurchaseMembershipRequestDto requestDto, String email) {
 
-        // 1. Walidacja użytkownika i cennika
         UsersEntity user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zalogowanego użytkownika."));
 
@@ -86,8 +76,7 @@ public class MembershipService {
             throw new IllegalStateException("Wybrany typ karnetów nie jest obecnie dostępny w sprzedaży");
         }
 
-        // 2. Przeliczanie dat ważności (Wymóg WB.03)
-        // System automatycznie wylicza datę wygaśnięcia. Jeśli klient ma ważny karnet, nowy zaczyna się dzień po jego wygaśnięciu.
+        // jeśli klient ma jeszcze ważny karnet, nowy zaczyna się dzień po jego końcu
         LocalDate startDate = LocalDate.now();
         var latestEndDate = membershipRepository.findLatestEndDateForUser(user.getId());
 
@@ -97,7 +86,6 @@ public class MembershipService {
 
         LocalDate endDate = startDate.plusDays(type.getDurationDays() - 1);
 
-        // 3. Utworzenie rekordu karnetu
         MembershipEntity membership = new MembershipEntity();
         membership.setUsers(user);
         membership.setMembershipType(type);
@@ -107,17 +95,16 @@ public class MembershipService {
 
         MembershipEntity savedMembership = membershipRepository.save(membership);
 
-        // 4. Utworzenie płatności (zapis ceny historycznej chroni przed zmianą cennika w przyszłości)
+        // cena z dnia zakupu – późniejsza zmiana cennika nie zmienia historii płatności
         PaymentsEntity payment = new PaymentsEntity();
         payment.setMembershipEntity(savedMembership);
         payment.setAmount(type.getPrice());
         payment.setMethod(requestDto.getPaymentMethod());
-        payment.setStatus("PAID"); // Symulacja udanej płatności
+        payment.setStatus("PAID"); // płatności są symulowane (WB.06)
         payment.setPaidAt(LocalDateTime.now());
 
         paymentRepository.save(payment);
 
-        // 5. Ślad rewizyjny (Audit Log)
         AuditLogEntity auditLog = new AuditLogEntity();
         auditLog.setUsers(user);
         auditLog.setAction("MEMBERSHIP_PURCHASED");
@@ -127,7 +114,6 @@ public class MembershipService {
 
         auditLogRepository.save(auditLog);
 
-        // 6. Mapowanie odpowiedzi
         return toResponse(savedMembership, payment);
     }
 }

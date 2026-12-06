@@ -30,14 +30,14 @@ async function login(page, { email, password }) {
   await closeToasts(page)
 }
 
-// Class card in the public schedule
+// karta zajęć w publicznym grafiku
 const classCard = (page, title) =>
   page
     .locator('#classes article')
     .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
     .first()
 
-// Panel: <section> with an h2 title (components/Panel.jsx)
+// panel to <section> z tytułem w h2 (components/Panel.jsx)
 const panel = (page, title) =>
   page
     .locator('section')

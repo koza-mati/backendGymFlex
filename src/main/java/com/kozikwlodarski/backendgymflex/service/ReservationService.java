@@ -12,9 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.security.Principal;
 
-/**
- * Serwis do obsługi rezerwacji miejsc na zajęciach fitness.
- */
 @Service
 @RequiredArgsConstructor
 public class ReservationService {
@@ -65,18 +62,12 @@ public class ReservationService {
     }
 
     /**
-     * TRANSAKCJA 1 (Wymóg WB.02): Zapis klienta na zajęcia.
-     * System sprawdza dostępność miejsc i aktywność karnetu.
-     * Wykorzystuje pesymistyczną blokadę (FOR UPDATE) chroniącą przed problemem overbookingu.
-     *
-     * @param requestDto dane rezerwacji (ID użytkownika i ID zajęć)
-     * @return ReservationResponseDto potwierdzenie wygenerowanej rezerwacji
+     * T1 – zapis na zajęcia (WB.02). Wiersz zajęć jest blokowany (FOR UPDATE) przed liczeniem miejsc,
+     * więc dwie osoby nie zajmą jednocześnie ostatniego miejsca (WNF.06).
      */
     @Transactional
     public ReservationResponseDto createReservation(CreateReservationRequestDto requestDto, String email) {
 
-        // 1. BLOKADA PESYMISTYCZNA (Wymóg WNF.06)
-        // Zablokowanie rekordu zajęć w bazie. Inne transakcje próbujące zmodyfikować te zajęcia będą czekać na COMMIT bieżącej.
         FitnessClassEntity fitnessClass = fitnessClassRepository.findByIdAndLockForUpdate(requestDto.getFitnessClassId())
                 .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są nieaktywne."));
         if (!fitnessClass.getStartTime().isAfter(java.time.LocalDateTime.now())) {
@@ -86,25 +77,22 @@ public class ReservationService {
         UsersEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zalogowanego użytkownika."));
 
-        // 2. Weryfikacja: czy klient ma aktywny, opłacony karnet ważny na dzień dzisiejszy?
         boolean hasActiveMembership = membershipRepository.hasActiveAndPaidMembership(user.getId(), LocalDate.now());
         if (!hasActiveMembership) {
             throw new IllegalStateException("Brak aktywnego i opłaconego karnetu.");
         }
 
-        // 3. Weryfikacja: czy klient nie próbuje zapisać się podwójnie?
         boolean alreadyBooked = reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(user.getId(), fitnessClass.getId(), "CONFIRMED");
         if (alreadyBooked) {
             throw new IllegalStateException("Jesteś już zapisany na te zajęcia.");
         }
 
-        // 4. Weryfikacja: sprawdzenie limitu miejsc (zabezpieczenie logiką aplikacyjną na zablokowanym wierszu)
+        // liczone na zablokowanym wierszu, więc wynik jest aktualny do końca transakcji
         int currentBookings = reservationRepository.countByFitnessClassIdAndStatus(fitnessClass.getId(), "CONFIRMED");
         if (currentBookings >= fitnessClass.getMaxCapacity()) {
             throw new IllegalStateException("Brak wolnych miejsc na wybranych zajęciach.");
         }
 
-        // 5. Utworzenie rezerwacji
         ReservationEntity reservation = new ReservationEntity();
         reservation.setUsers(user);
         reservation.setFitnessClass(fitnessClass);
@@ -112,7 +100,6 @@ public class ReservationService {
 
         ReservationEntity savedReservation = reservationRepository.save(reservation);
 
-        // 6. Ślad rewizyjny (Audit Log)
         AuditLogEntity auditLog = new AuditLogEntity();
         auditLog.setUsers(user);
         auditLog.setAction("RESERVATION_CREATED");
@@ -122,7 +109,6 @@ public class ReservationService {
 
         auditLogRepository.save(auditLog);
 
-        // 7. Budowanie bezpiecznego obiektu odpowiedzi
         ReservationResponseDto response = new ReservationResponseDto();
         response.setReservationId(savedReservation.getId());
         response.setFitnessClassId(fitnessClass.getId());

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> {
 
-    // Dziennik razem z autorem operacji (bez N+1)
+    // autor wpisu od razu w jednym zapytaniu, inaczej lista robi osobny SELECT na każdy wiersz
     @Override
     @EntityGraph(attributePaths = "users")
     List<AuditLogEntity> findAll();

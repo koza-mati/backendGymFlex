@@ -12,9 +12,6 @@ import com.kozikwlodarski.backendgymflex.dto.request.AttendanceRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.FitnessClassResponseDto;
 import com.kozikwlodarski.backendgymflex.dto.response.ReservationResponseDto;
 
-/**
- * Kontroler REST obsługujący zarządzanie harmonogramem zajęć fitness w klubie.
- */
 @RestController
 @RequestMapping("/api/classes")
 @RequiredArgsConstructor
@@ -65,13 +62,8 @@ public class FitnessClassController {
     }
 
     /**
-     * Odwołuje zajęcia (tylko administrator).
-     * Wywołuje procedurę PL/pgSQL {@code cancel_class}: soft delete zajęć, anulowanie potwierdzonych
-     * rezerwacji i wpis CLASS_CANCELLED w dzienniku. Zapisani klienci dostają powiadomienie e-mail.
-     *
-     * @param classId   identyfikator odwoływanych zajęć
-     * @param principal zalogowany administrator (z tokenu JWT)
-     * @return 204 No Content po odwołaniu zajęć
+     * Odwołanie zajęć przez administratora. Całą robotę w bazie wykonuje procedura {@code cancel_class},
+     * a zapisani klienci dostają maila.
      */
     @PostMapping("/{classId}/cancel")
     public ResponseEntity<Void> cancelClass(@PathVariable Long classId, java.security.Principal principal) {

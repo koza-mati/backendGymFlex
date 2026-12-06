@@ -10,9 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 
-/**
- * Kontroler REST obsługujący proces zapisywania się na zajęcia w klubie.
- */
 @RestController
 @RequestMapping("/api/reservations")
 @RequiredArgsConstructor
@@ -21,12 +18,7 @@ public class ReservationController {
     private final ReservationService reservationService;
 
     /**
-     * TRANSAKCJA 1 (Wymóg WB.02): Zapis na zajęcia.
-     * Kluczowy endpoint aplikacji z punktu widzenia współbieżności. Wywołuje serwis używający
-     * blokady wiersza (SELECT FOR UPDATE) w celu uniknięcia problemu overbookingu (Wymóg WNF.06).
-     *
-     * @param requestDto zwalidowane dane z ID klienta i ID zajęć
-     * @return 201 Created wraz z obiektem potwierdzającym utworzenie rezerwacji
+     * T1 – zapis zalogowanego klienta na zajęcia. Szczegóły w {@link ReservationService#createReservation}.
      */
     @PostMapping
     public ResponseEntity<ReservationResponseDto> createReservation(@Valid @RequestBody CreateReservationRequestDto requestDto, Principal principal) {

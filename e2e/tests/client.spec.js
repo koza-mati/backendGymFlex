@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test')
 const { banner, classCard, closeToasts, expectToast, freeSpots, panel } = require('./helpers')
 
-// One new client goes through the whole path: no membership -> purchase -> reservation -> cancellation.
+// Jeden nowy klient przechodzi całą ścieżkę: bez karnetu -> zakup -> zapis -> wypis.
 test.describe.configure({ mode: 'serial' })
 
 const email = `e2e.${Date.now()}@gymflex.local`
@@ -76,7 +76,7 @@ test('pełne zajęcia: brak przycisku zapisu, API zwraca 409', async () => {
   await expect(card.getByText('Brak wolnych miejsc')).toBeVisible()
   await expect(card.getByRole('button', { name: 'Brak miejsc' })).toBeDisabled()
 
-  // the backend enforces the limit as well (not only the disabled button)
+  // limit pilnuje też backend, nie tylko wyłączony przycisk
   const classes = await (await page.request.get('/api/classes')).json()
   const pilates = classes.find((item) => item.title === 'Pilates')
   const token = await page.evaluate(() => localStorage.getItem('gymflex-token'))

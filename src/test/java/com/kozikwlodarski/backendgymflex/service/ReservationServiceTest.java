@@ -33,7 +33,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * T1 - zapis na zajęcia (WB.02): karnet, limit miejsc, podwójny zapis, termin zajęć, audyt.
+ * T1 (WB.02): zapis wymaga ważnego karnetu i wolnego miejsca; nie można zapisać się drugi raz
+ * ani na zajęcia, które już się zaczęły.
  */
 @ExtendWith(MockitoExtension.class)
 class ReservationServiceTest {

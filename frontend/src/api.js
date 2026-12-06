@@ -23,8 +23,8 @@ export async function api(path, options = {}) {
   const refreshedToken = response.headers.get('X-Auth-Token')
   if (refreshedToken) setToken(refreshedToken)
 
-  // 401 on a request that carried a token means the session expired (or the token is no longer valid):
-  // drop the token and let the app log the user out. On login/register 401 only means wrong credentials.
+  // 401 przy żądaniu z tokenem = sesja wygasła albo token jest już nieważny, więc wylogowujemy.
+  // Przy logowaniu i rejestracji 401 oznacza tylko złe dane logowania.
   if (response.status === 401 && token && !AUTH_PATHS.includes(path)) {
     setToken(null)
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))

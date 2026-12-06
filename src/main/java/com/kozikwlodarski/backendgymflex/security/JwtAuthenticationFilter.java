@@ -18,8 +18,9 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 /**
- * Filtr przechwytujący każde zapytanie HTTP i sprawdzający obecność tokenu JWT.
- * Chroni endpointy przed nieautoryzowanym dostępem.
+ * Odczytuje token z nagłówka Authorization i loguje użytkownika na czas jednego żądania.
+ * Przy poprawnym tokenie odsyła nowy w nagłówku X-Auth-Token, więc sesja wygasa dopiero
+ * po godzinie bezczynności, a nie godzinę po zalogowaniu.
  */
 @Component
 @RequiredArgsConstructor
@@ -42,18 +43,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
-        // 1. Pobranie nagłówka Authorization z zapytania
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
         final String userEmail;
 
-        // 2. Jeśli brakuje nagłówka lub nie zaczyna się od "Bearer ", puszczamy zapytanie dalej (np. do logowania)
+        // bez tokenu żądanie idzie dalej jako anonimowe – o dostępie decyduje SecurityConfig
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 3. Wycięcie samego tokenu (bez słowa "Bearer ")
         jwt = authHeader.substring(7);
         try {
             userEmail = jwtService.extractUsername(jwt);
@@ -62,10 +61,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        // 4. Jeśli w tokenie jest email i użytkownik nie jest jeszcze zalogowany w obecnym kontekście Springa
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            // Pobieramy dane użytkownika z bazy
             UserDetails userDetails;
             try {
                 userDetails = this.userDetailsService.loadUserByUsername(userEmail);
@@ -74,10 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            // 5. Weryfikacja ważności tokenu (Wymóg WNF.04)
             if (jwtService.isTokenValid(jwt, userDetails)) {
 
-                // Utworzenie obiektu autoryzacji
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,
@@ -85,13 +80,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 );
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                // Ręczne zalogowanie użytkownika na czas trwania tego konkretnego zapytania HTTP
                 SecurityContextHolder.getContext().setAuthentication(authToken);
                 response.setHeader("X-Auth-Token", jwtService.generateToken(userDetails));
             }
         }
 
-        // 6. Przekazanie zapytania do kolejnych filtrów i docelowego kontrolera
         filterChain.doFilter(request, response);
     }
 }

@@ -18,10 +18,9 @@ public class UserController {
 
     private final UserService userService;
 
-    // Samodzielna rejestracja klienta (WF.01): POST /api/auth/register w AuthenticationController
-
     /**
-     * WF.02: administrator zakłada konto trenera lub administratora.
+     * Konto trenera albo administratora zakłada administrator (WF.02).
+     * Klienci rejestrują się sami przez {@code /api/auth/register}.
      */
     @PostMapping
     public ResponseEntity<Void> createPrivilegedUser(@Valid @RequestBody AdminUserCreateRequestDto request) {
@@ -63,10 +62,7 @@ public class UserController {
     }
 
     /**
-     * Pobiera raport najaktywniejszych klientów klubu (3+ treningów w 30 dni + opłacony karnet).
-     * Endpoint wykorzystuje zaawansowane natywne zapytanie SQL z podzapytaniem.
-     *
-     * @return 200 OK oraz lista klientów spełniających kryteria
+     * Raport: klienci z ważnym karnetem i co najmniej 3 obecnościami w ostatnich 30 dniach.
      */
     @GetMapping("/report/most-active")
     public ResponseEntity<List<com.kozikwlodarski.backendgymflex.dto.response.ActiveClientResponseDto>> getMostActiveClientsReport() {

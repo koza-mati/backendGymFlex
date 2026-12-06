@@ -30,11 +30,11 @@ export default function SchedulePage({ user, run, onAuth }) {
       () => api('/api/reservations', json('POST', { fitnessClassId: classId })),
       'Zapisano na zajęcia.',
     )
-    // refresh free spots also after a failure (e.g. someone took the last spot in the meantime)
+    // odświeżamy też po błędzie – ktoś mógł w międzyczasie zająć ostatnie miejsce
     await load().catch(() => {})
     return reservation
   }
-  // only one purchase at a time: all "buy" buttons stay disabled until the request finishes
+  // jeden zakup naraz: wszystkie przyciski "Kup karnet" czekają na odpowiedź
   const buy = async (typeId) => {
     if (buyingId !== null) return
     setBuyingId(typeId)

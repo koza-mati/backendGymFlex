@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * T4 - oznaczanie obecności (WF.05): tylko trener prowadzący, od rozpoczęcia zajęć, tylko z CONFIRMED.
+ * T4 (WF.05): obecność oznacza tylko trener prowadzący, dopiero po starcie zajęć i tylko przy potwierdzonej rezerwacji.
  */
 @ExtendWith(MockitoExtension.class)
 class AttendanceTest {

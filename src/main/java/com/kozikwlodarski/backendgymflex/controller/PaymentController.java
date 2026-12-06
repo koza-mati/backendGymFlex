@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Kontroler REST do podglądu historii płatności.
- * Płatności są tworzone i aktualizowane automatycznie w Transakcji 2 (zakup karnetu).
+ * Płatności powstają przy zakupie karnetu (T2). Tutaj można je tylko przeglądać
+ * i – jako administrator – zmieniać ich status, bo płatności są symulowane.
  */
 @RestController
 @RequestMapping("/api/payments")

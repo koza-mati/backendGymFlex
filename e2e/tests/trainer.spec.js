@@ -6,7 +6,7 @@ const classRow = (page, panelTitle, classTitle) =>
     .locator('div.border-b')
     .filter({ has: page.getByText(classTitle, { exact: true }) })
 
-// opens the participant list and waits until it is rendered
+// czekamy na wyrenderowanie listy, inaczej liczenie statusów łapie stan sprzed załadowania
 const showParticipants = async (row) => {
   await row.getByRole('button', { name: 'Uczestnicy' }).click()
   await expect(row.getByText(/Zapisanych: \d+/)).toBeVisible()

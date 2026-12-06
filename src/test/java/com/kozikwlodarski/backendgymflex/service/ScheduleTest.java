@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Grafik zajęć: liczba zapisanych osób (potwierdzone rezerwacje) liczona jednym zapytaniem.
+ * Grafik pokazuje liczbę zapisanych osób, policzoną jednym zapytaniem dla wszystkich zajęć naraz.
  */
 @ExtendWith(MockitoExtension.class)
 class ScheduleTest {

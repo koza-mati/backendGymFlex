@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Komunikaty walidacji formularza zajęć wskazują pole, którego dotyczą.
+ * Komunikat walidacji formularza zajęć ma od razu mówić, którego pola dotyczy.
  */
 class ValidationMessagesTest {
 

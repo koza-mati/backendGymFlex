@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 const LIFETIME = { success: 4000, error: 7000 }
 const MAX_TOASTS = 4
 
-// Notifications shown in a fixed corner, independent of scroll position; each one disappears after a few seconds.
+// Komunikaty w stałym rogu ekranu, widoczne niezależnie od przewinięcia; same znikają po kilku sekundach.
 export function useToasts() {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(1)

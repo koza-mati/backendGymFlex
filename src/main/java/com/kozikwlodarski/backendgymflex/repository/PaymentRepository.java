@@ -10,12 +10,11 @@ import java.util.List;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<PaymentsEntity, Long> {
-    // Pobranie płatności przypisanej do konkretnego karnetu (One-to-One)
     Optional<PaymentsEntity> findByMembershipEntityId(Long membershipId);
     @EntityGraph(attributePaths = {"membershipEntity.users", "membershipEntity.membershipType"})
     List<PaymentsEntity> findByMembershipEntityUsersEmail(String email);
 
-    // Lista płatności dla admina razem z klientem i typem karnetu (bez N+1)
+    // klient i typ karnetu w tym samym zapytaniu – lista dla admina pokazuje je przy każdej płatności
     @Override
     @EntityGraph(attributePaths = {"membershipEntity.users", "membershipEntity.membershipType"})
     List<PaymentsEntity> findAll();

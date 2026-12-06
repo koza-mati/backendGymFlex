@@ -8,6 +8,5 @@ import java.util.List;
 
 @Repository
 public interface MembershipTypeRepository extends JpaRepository<MembershipTypeEntity, Long> {
-    // Pobiera tylko aktywne typy karnetów
     List<MembershipTypeEntity> findAllByIsActiveTrue();
 }

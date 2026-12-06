@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 @Transactional(readOnly = true)
 public class PaymentService {
 
-    // Dozwolone zmiany statusu płatności (zwrot tylko z PAID, zwrócona płatność jest stanem końcowym)
+    // dozwolone zmiany statusu; zwrot tylko z opłaconej, a zwróconej płatności już się nie zmienia
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
             "PENDING", Set.of("PAID", "FAILED"),
             "FAILED", Set.of("PAID"),
@@ -33,9 +33,6 @@ public class PaymentService {
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
 
-    /**
-     * Pobiera historię wszystkich płatności.
-     */
     public List<PaymentResponseDto> getAllPayments() {
         return paymentRepository.findAll().stream().map(this::toResponse).toList();
     }
@@ -44,9 +41,6 @@ public class PaymentService {
         return paymentRepository.findByMembershipEntityUsersEmail(email).stream().map(this::toResponse).toList();
     }
 
-    /**
-     * Pobiera szczegóły płatności na podstawie jej ID.
-     */
     public PaymentResponseDto getPaymentById(Long id) {
         return toResponse(paymentRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono płatności o ID: " + id)));

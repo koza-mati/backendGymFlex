@@ -1,4 +1,4 @@
-// Display helpers and labels shared by all pages.
+// Formatowanie i polskie etykiety wspólne dla wszystkich widoków.
 
 export const fmtDate = (value) =>
   new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
@@ -21,7 +21,7 @@ export const PAYMENT_STATUS_OPTIONS = [
   ['REFUNDED', 'Zwrócona'],
 ]
 
-// Allowed payment status changes, mirrored from PaymentService on the backend.
+// Te same reguły co w PaymentService – przy zmianie trzeba poprawić oba miejsca.
 export const PAYMENT_TRANSITIONS = {
   PENDING: ['PAID', 'FAILED'],
   FAILED: ['PAID'],
@@ -37,7 +37,7 @@ export const STAFF_ROLE_OPTIONS = [
 const fromOptions = (options) => Object.fromEntries(options)
 const lookup = (labels) => (value) => labels[value] ?? value
 
-// Reservation and payment statuses share one badge component.
+// Jeden komponent Status pokazuje zarówno statusy rezerwacji, jak i płatności.
 const STATUS_LABELS = {
   CONFIRMED: 'Potwierdzona',
   CANCELLED: 'Anulowana',
@@ -77,7 +77,7 @@ const todayIso = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
-// Membership validity as seen today: dates are ISO strings (YYYY-MM-DD), so they compare lexicographically.
+// Daty przychodzą jako YYYY-MM-DD, więc można je porównywać jak zwykłe napisy.
 export const membershipState = (membership) => {
   const today = todayIso()
   if (membership.endDate < today) return { label: 'Wygasł', className: 'status-neutral' }

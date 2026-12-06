@@ -17,9 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Serwis zarządzający użytkownikami systemu (klientami, trenerami, administratorami).
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -30,16 +27,11 @@ public class UserService {
     private final AuditLogRepository auditLogRepository;
 
     /**
-     * Wymóg WB.01: Rejestracja nowego użytkownika w systemie.
-     * Metoda weryfikuje unikalność adresu e-mail (Wymóg WNF.03) i tworzy konto z domyślną rolą 'CLIENT'.
-     * Hasło zapisywane jest wyłącznie jako hash BCrypt (Wymóg WNF.01).
-     *
-     * @param requestDto dane z formularza rejestracyjnego
-     * @return UsersEntity utworzona encja użytkownika
+     * Rejestracja klienta (WB.01). Rola zawsze CLIENT, hasło trafia do bazy tylko jako hash BCrypt (WNF.01).
      */
     @Transactional
     public UsersEntity registerUser(UserRegisterRequestDto requestDto) {
-        // Zabezpieczenie przed błędem bazy danych (Unique Constraint Violation)
+        // czytelny komunikat zamiast błędu z ograniczenia UNIQUE (WNF.03)
         if (userRepository.existsByEmail(requestDto.getEmail())) {
             throw new IllegalStateException("Użytkownik o podanym adresie e-mail już istnieje.");
         }
@@ -96,11 +88,7 @@ public class UserService {
     }
 
     /**
-     * Pobiera raport najaktywniejszych klientów.
-     * Wykorzystuje natywne, zaawansowane zapytanie SQL agregujące dane (powyżej 3 treningów w 30 dni)
-     * z podzapytaniem weryfikującym opłacony karnet, co jest wymagane w projekcie bazy danych.
-     *
-     * @return klienci z liczbą obecności w ostatnich 30 dniach, od najaktywniejszego
+     * Klienci z co najmniej 3 obecnościami w 30 dniach i ważnym, opłaconym karnetem, od najaktywniejszego.
      */
     public List<ActiveClientResponseDto> getMostActiveClientsReport() {
         return userRepository.findMostActiveClients().stream()

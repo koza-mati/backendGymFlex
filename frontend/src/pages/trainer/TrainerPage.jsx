@@ -20,7 +20,7 @@ export default function TrainerPage({ run }) {
     setParticipants((current) => ({ ...current, [id]: rows }))
   }
   const showParticipants = (id) => run(() => fetchParticipants(id))
-  // Refresh after marking without going through run(), so the confirmation message stays visible.
+  // Odświeżenie po oznaczeniu idzie z pominięciem run(), żeby nie zgubić komunikatu o zapisaniu.
   const refreshParticipants = (id) => fetchParticipants(id).catch(() => {})
 
   const now = new Date()
@@ -103,7 +103,7 @@ function AttendanceActions({ item, person, run, onDone }) {
       () => api(`/api/classes/${item.id}/reservations/${person.reservationId}/attendance`, json('PUT', { status })),
       `${status === 'ATTENDED' ? 'Obecność' : 'Nieobecność'} zapisana: ${person.userFullName}.`,
     )
-    // refresh also after an error (e.g. someone already marked it) to show the current state
+    // także po błędzie (np. ktoś już oznaczył tę osobę), żeby pokazać aktualny stan
     await onDone()
   })
   return (

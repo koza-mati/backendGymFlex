@@ -11,8 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Kontroler REST do przeglądania dziennika zdarzeń (Audit Logs).
- * W docelowej aplikacji endpoint ten powinien być zabezpieczony wyłącznie dla roli ADMIN.
+ * Dziennik zdarzeń dla administratora (dostęp ograniczony w SecurityConfig).
  */
 @RestController
 @RequestMapping("/api/audit-logs")

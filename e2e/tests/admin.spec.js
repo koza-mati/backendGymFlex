@@ -3,7 +3,7 @@ const { ACCOUNTS, expectToast, closeToasts, login, panel } = require('./helpers'
 
 const openTab = (page, name) => page.locator('.tab-button', { hasText: name }).click()
 
-// datetime-local value for tomorrow at the given hour
+// wartość pola datetime-local: jutro o podanej godzinie
 const tomorrowAt = (hour) => {
   const date = new Date()
   date.setDate(date.getDate() + 1)

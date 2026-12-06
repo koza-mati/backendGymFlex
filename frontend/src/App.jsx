@@ -53,8 +53,8 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
   }, [notify])
 
-  // Runs an API action; shows the success text (if given) or the error message as a toast.
-  // Loading a view passes no success text, so it never hides messages that are already visible.
+  // Wywołuje akcję API i pokazuje toast: komunikat sukcesu (jeśli podany) albo błąd.
+  // Ładowanie widoku nie podaje komunikatu, więc nie zasłania tego, co już jest na ekranie.
   const run = async (action, success) => {
     try {
       const result = await action()

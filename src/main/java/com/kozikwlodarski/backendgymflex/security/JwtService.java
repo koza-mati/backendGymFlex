@@ -16,33 +16,24 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Serwis odpowiedzialny za operacje na tokenach JWT (generowanie, walidacja, odczyt).
- * Realizuje wymóg WNF.04 dotyczący sesji opartej na tokenach.
+ * Tworzenie i sprawdzanie tokenów JWT (HS256). W tokenie siedzi tylko e-mail użytkownika;
+ * rolę i aktywność konta filtr i tak doczytuje z bazy przy każdym żądaniu.
  */
 @Service
 @RequiredArgsConstructor
-// <-- To słowo kluczowe likwiduje błąd "No beans of 'JwtService' type found"
 public class JwtService {
 
-    // Pobranie tajnego klucza z pliku application.properties
     @Value("${jwt.secret}")
     private String secretKey;
 
-    // Pobranie czasu wygaśnięcia (60 minut) z pliku application.properties (Wymóg WNF.04)
+    // w milisekundach, domyślnie 60 minut (WNF.04)
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
-    /**
-     * Wyciąga nazwę użytkownika (w naszym przypadku email) z tokenu.
-     */
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    /**
-     * Generuje nowy token JWT dla uwierzytelnionego użytkownika.
-     * Ustawia czas wydania oraz czas wygaśnięcia na 60 minut od teraz.
-     */
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
@@ -52,20 +43,18 @@ public class JwtService {
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + jwtExpiration)) // Wygasa po 60 minutach
+                .setExpiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
     /**
-     * Weryfikuje, czy token należy do podanego użytkownika i czy nie wygasł.
+     * Token musi należeć do tego użytkownika, nie może być przeterminowany, a konto musi być aktywne.
      */
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername())) && userDetails.isEnabled() && !isTokenExpired(token);
     }
-
-    // --- Metody pomocnicze do dekodowania tokenu ---
 
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
@@ -88,10 +77,7 @@ public class JwtService {
                 .getBody();
     }
 
-    /**
-     * Zwraca klucz szyfrujący zdekodowany z BASE64.
-     * Algorytm HMAC-SHA256 wymaga klucza o długości co najmniej 256 bitów.
-     */
+    // HS256 wymaga klucza min. 256 bitów, stąd JWT_SECRET ma mieć co najmniej 32 bajty
     private Key getSignInKey() {
         byte[] keyBytes = secretKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);

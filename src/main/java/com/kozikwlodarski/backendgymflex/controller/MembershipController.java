@@ -11,9 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.util.List;
 
-/**
- * Kontroler REST obsługujący procesy związane z przypisywaniem karnetów klientom.
- */
 @RestController
 @RequestMapping("/api/memberships")
 @RequiredArgsConstructor
@@ -22,7 +19,7 @@ public class MembershipController {
     private final MembershipService membershipService;
 
     /**
-     * Podgląd karnetów klientów (Administrator). Parametr userId zawęża wynik do jednego klienta.
+     * Karnety klientów dla administratora; {@code userId} zawęża listę do jednej osoby.
      */
     @GetMapping
     public ResponseEntity<List<MembershipResponseDto>> getAllMemberships(@RequestParam(required = false) Long userId) {
@@ -35,12 +32,7 @@ public class MembershipController {
     }
 
     /**
-     * TRANSAKCJA 2 (Wymóg WB.03): Zakup karnetu przez klienta.
-     * Endpoint inicjuje operację, w której system wylicza datę wygaśnięcia, dodaje symulację płatności
-     * i zapisuje ślad audytowy. Jeśli klient ma już karnet, daty nie będą się nakładać.
-     *
-     * @param requestDto zwalidowane dane o kupowanym karnecie i kliencie
-     * @return 201 Created wraz z podsumowaniem zakupionego karnetu
+     * T2 – zakup karnetu przez zalogowanego klienta. Szczegóły w {@link MembershipService#purchaseMembership}.
      */
     @PostMapping("/purchase")
     public ResponseEntity<MembershipResponseDto> purchaseMembership(@Valid @RequestBody PurchaseMembershipRequestDto requestDto, Principal principal) {

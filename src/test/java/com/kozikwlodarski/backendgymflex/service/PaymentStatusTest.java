@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Zmiana statusu płatności przez administratora: tylko dozwolone przejścia, wpis w dzienniku.
+ * Administrator może zmienić status płatności tylko w dozwolony sposób, a każda zmiana trafia do dziennika.
  */
 @ExtendWith(MockitoExtension.class)
 class PaymentStatusTest {

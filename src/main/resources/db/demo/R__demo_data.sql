@@ -1,24 +1,21 @@
--- Dane demonstracyjne - ladowane tylko w profilu "local"
--- (spring.flyway.locations w application.properties).
--- Daty liczone sa wzgledem dnia uruchomienia migracji. Aby je odswiezyc,
--- trzeba postawic baze od nowa (DROP DATABASE / CREATE DATABASE).
+-- Dane demo, wgrywane tylko w profilu "local" (spring.flyway.locations w application.properties).
+-- Daty są liczone od chwili migracji, więc żeby je odświeżyć, trzeba założyć bazę od nowa.
+-- Skrypt jest powtarzalny (R__), ale gdy dane już są, nic nie robi.
 --
--- Konta (haslo w nawiasie):
+-- Konta (hasło w nawiasie):
 --   admin@gymflex.local   ADMIN   (Admin123!)
 --   tomasz@gymflex.local  TRAINER (Trener123!)
 --   anna@gymflex.local    TRAINER (Trener123!)
---   kasia, piotr, ewa, marek, ola @gymflex.local  CLIENT z waznym karnetem (Klient123!)
---   jan@gymflex.local     CLIENT, karnet wygasl 3 dni temu (Klient123!)
+--   kasia, piotr, ewa, marek, ola @gymflex.local  CLIENT z ważnym karnetem (Klient123!)
+--   jan@gymflex.local     CLIENT, karnet wygasł 3 dni temu (Klient123!)
 --
--- Scenariusze:
---   T1: ola -> Joga jutro (ostatnie wolne miejsce), piotr -> Pilates (brak miejsc),
---       jan -> dowolne zajecia (brak aktywnego karnetu)
---   T4: tomasz -> "Spinning (trwa)" (zajecia trwaja teraz),
---       anna -> "Joga poranna" (zaczela sie 3 h temu)
---   Raport oblozenia: Joga 80%, Pilates 100%, Crossfit 16.7%, Zumba 0%, Stretching 10%
---   Najaktywniejsi: kasia 6, piotr 4, ewa 3 (marek 2 - za malo,
---       jan 3 - wygasly karnet, odpada w podzapytaniu)
---   Raport trenerow: tomasz 5 zajec w 30 dniach (anna 3 - za malo)
+-- Do czego się przydają:
+--   T1: ola – ostatnie wolne miejsce na jutrzejszej Jodze, piotr – pełny Pilates,
+--       jan – brak ważnego karnetu
+--   T4: tomasz – "Spinning (trwa)" odbywa się teraz, anna – "Joga poranna" zaczęła się 3 h temu
+--   Raport obłożenia: Joga 80%, Pilates 100%, Crossfit 16,7%, Zumba 0%, Stretching 10%
+--   Najaktywniejsi: kasia 6, piotr 4, ewa 3; marek ma tylko 2 obecności,
+--       a jan 3, ale z wygasłym karnetem, więc odpada w podzapytaniu
 
 DO $demo$
 DECLARE
@@ -48,7 +45,7 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Uzytkownicy
+    -- Użytkownicy
     INSERT INTO users (first_name, last_name, email, password_hash, role)
     VALUES ('Gym', 'Administrator', 'admin@gymflex.local', c_admin_hash, 'ADMIN')
     ON CONFLICT (email) DO NOTHING;
@@ -71,7 +68,7 @@ BEGIN
     INSERT INTO users (first_name, last_name, email, password_hash, role)
     VALUES ('Jan', 'Dąbrowski', 'jan@gymflex.local', c_klient_hash, 'CLIENT') RETURNING id INTO v_jan;
 
-    -- Typy karnetow
+    -- Typy karnetów
     INSERT INTO membership_types (name, price, duration_days)
     VALUES ('Miesięczny', 149.00, 30) RETURNING id INTO v_month;
     INSERT INTO membership_types (name, price, duration_days)
@@ -79,7 +76,7 @@ BEGIN
     INSERT INTO membership_types (name, price, duration_days)
     VALUES ('Roczny', 1299.00, 365) RETURNING id INTO v_year;
 
-    -- Karnety z platnosciami (end_date = start_date + duration_days - 1, amount = cena z dnia zakupu)
+    -- Karnety z płatnościami (end_date = start_date + duration_days - 1, kwota = cena z dnia zakupu)
     INSERT INTO membership (user_id, membership_type_id, start_date, end_date)
     VALUES (v_kasia, v_year, CURRENT_DATE - 100, CURRENT_DATE - 100 + 364) RETURNING id INTO v_m;
     INSERT INTO payments (membership_id, amount, method, status, paid_at)
@@ -110,7 +107,7 @@ BEGIN
     INSERT INTO payments (membership_id, amount, method, status, paid_at)
     VALUES (v_m, 149.00, 'CASH', 'PAID', CURRENT_DATE - 32 + TIME '16:15');
 
-    -- Zajecia z ostatnich 30 dni (tomasz: 5, anna: 3)
+    -- Zajęcia z ostatnich 30 dni (tomasz: 5, anna: 3)
     INSERT INTO fitness_classes (trainer_id, title, max_capacity, start_time, end_time)
     VALUES (v_tomasz, 'Spinning', 10, CURRENT_DATE - 2 + TIME '18:00', CURRENT_DATE - 2 + TIME '19:00') RETURNING id INTO p1;
     INSERT INTO fitness_classes (trainer_id, title, max_capacity, start_time, end_time)
@@ -129,23 +126,23 @@ BEGIN
     VALUES (v_tomasz, 'Spinning', 10, CURRENT_DATE - 26 + TIME '18:00', CURRENT_DATE - 26 + TIME '19:00') RETURNING id INTO p8;
 
     INSERT INTO reservations (user_id, class_id, status) VALUES
-        -- kasia: 6 obecnosci
+        -- kasia: 6 obecności
         (v_kasia, p1, 'ATTENDED'), (v_kasia, p2, 'ATTENDED'), (v_kasia, p3, 'ATTENDED'),
         (v_kasia, p4, 'ATTENDED'), (v_kasia, p6, 'ATTENDED'), (v_kasia, p8, 'ATTENDED'),
-        -- piotr: 4 obecnosci, 1 nieobecnosc
+        -- piotr: 4 obecności, 1 nieobecność
         (v_piotr, p1, 'ATTENDED'), (v_piotr, p4, 'ATTENDED'), (v_piotr, p5, 'ATTENDED'),
         (v_piotr, p7, 'ATTENDED'), (v_piotr, p2, 'NO_SHOW'),
-        -- ewa: 3 obecnosci
+        -- ewa: 3 obecności
         (v_ewa, p2, 'ATTENDED'), (v_ewa, p3, 'ATTENDED'), (v_ewa, p6, 'ATTENDED'),
-        -- marek: 2 obecnosci, 1 nieobecnosc, 1 wypisanie
+        -- marek: 2 obecności, 1 nieobecność, 1 wypisanie
         (v_marek, p1, 'ATTENDED'), (v_marek, p5, 'ATTENDED'), (v_marek, p4, 'NO_SHOW'),
         (v_marek, p6, 'CANCELLED'),
-        -- ola: 1 obecnosc
+        -- ola: 1 obecność
         (v_ola, p1, 'ATTENDED'),
-        -- jan: 3 obecnosci, ale karnet juz wygasl
+        -- jan: 3 obecności, ale karnet już wygasł
         (v_jan, p6, 'ATTENDED'), (v_jan, p7, 'ATTENDED'), (v_jan, p8, 'ATTENDED');
 
-    -- Zajecia rozpoczete - do oznaczania obecnosci (T4)
+    -- Zajęcia już rozpoczęte – do oznaczania obecności (T4)
     INSERT INTO fitness_classes (trainer_id, title, max_capacity, start_time, end_time)
     VALUES (v_tomasz, 'Spinning (trwa)', 10,
             date_trunc('minute', now()) - INTERVAL '15 minutes',
@@ -159,7 +156,7 @@ BEGIN
         (v_kasia, c_now), (v_piotr, c_now), (v_marek, c_now),
         (v_ewa, c_morning), (v_ola, c_morning);
 
-    -- Zajecia przyszle - raport oblozenia i zapisy (T1, T3)
+    -- Zajęcia w przyszłości – raport obłożenia i zapisy (T1, T3)
     INSERT INTO fitness_classes (trainer_id, title, max_capacity, start_time, end_time)
     VALUES (v_anna, 'Joga', 5, CURRENT_DATE + 1 + TIME '17:00', CURRENT_DATE + 1 + TIME '18:00') RETURNING id INTO f_joga;
     INSERT INTO fitness_classes (trainer_id, title, max_capacity, start_time, end_time)

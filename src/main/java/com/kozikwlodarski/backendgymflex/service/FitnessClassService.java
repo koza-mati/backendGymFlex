@@ -25,9 +25,6 @@ import com.kozikwlodarski.backendgymflex.entity.AuditLogEntity;
 import com.kozikwlodarski.backendgymflex.event.ClassCancelledEvent;
 import org.springframework.context.ApplicationEventPublisher;
 
-/**
- * Serwis zarządzający grafikiem zajęć fitness.
- */
 @Service
 @RequiredArgsConstructor
 public class FitnessClassService {
@@ -163,7 +160,7 @@ public class FitnessClassService {
                 && !fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
             throw new ForbiddenException("Możesz przeglądać uczestników tylko własnych zajęć.");
         }
-        // Wszystkie nieanulowane rezerwacje: CONFIRMED (do oznaczenia), ATTENDED i NO_SHOW (już oznaczone)
+        // także już oznaczone (ATTENDED, NO_SHOW), żeby trener widział całą listę, a nie tylko osoby do oznaczenia
         return reservationRepository.findByFitnessClassIdAndStatusNotOrderByUsersLastNameAscUsersFirstNameAsc(classId, "CANCELLED").stream().map(reservation -> {
             ReservationResponseDto dto = new ReservationResponseDto();
             dto.setReservationId(reservation.getId());
@@ -196,18 +193,10 @@ public class FitnessClassService {
     }
 
     /**
-     * Odwoływanie zajęć przez administratora.
-     * Metoda nie zawiera skomplikowanej logiki w Javie, ponieważ deleguje całe zadanie
-     * do zdefiniowanej w bazie PostgreSQL procedury składowanej 'cancel_class'.
-     *
-     * Zgodnie z dokumentacją projektu, procedura ta wykonuje się atomowo w bazie danych i:
-     * 1. Weryfikuje rolę p_admin_id (sprawdza czy to faktycznie ADMIN).
-     * 2. Oznacza zajęcia jako is_active = false (miękkie usuwanie).
-     * 3. Zmienia statusy potwierdzonych rezerwacji na 'CANCELLED'.
-     * 4. Tworzy wpis w audit_logs ze zliczoną liczbą anulowanych rezerwacji.
-     *
-     * @param classId identyfikator odwoływanych zajęć
-     * @param adminId identyfikator administratora wykonującego akcję
+     * Odwołanie zajęć. Właściwa operacja jest w procedurze {@code cancel_class}: sprawdza rolę,
+     * wyłącza zajęcia, anuluje potwierdzone rezerwacje i zapisuje wpis w dzienniku – wszystko albo nic.
+     * Adresy uczestników zbieramy wcześniej, bo po procedurze ich rezerwacje są już anulowane.
+     * Maile wychodzą dopiero po commicie (ClassCancelledEvent), więc wycofana transakcja nikogo nie powiadomi.
      */
     @Transactional
     public void cancelClass(Long classId, String adminEmail) {

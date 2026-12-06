@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 const ConfirmContext = createContext(() => Promise.resolve(false))
 
-// confirm({ title, message, confirmLabel }) resolves to true only when the user clicks the confirm button.
+// confirm({ title, message, confirmLabel }) zwraca true tylko po kliknięciu przycisku potwierdzenia;
+// Anuluj, Escape i kliknięcie w tło dają false.
 export const useConfirm = () => useContext(ConfirmContext)
 
 export function ConfirmProvider({ children }) {

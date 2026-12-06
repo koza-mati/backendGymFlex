@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 
-// Wraps an async function so it cannot run twice at the same time; `pending` is true while it runs.
+// Blokuje ponowne wywołanie, dopóki poprzednie się nie skończy (np. podwójny klik przy zakupie).
 export function usePending() {
   const [pending, setPending] = useState(false)
   const running = useRef(false)
@@ -22,7 +22,7 @@ export function usePending() {
   return [pending, wrap]
 }
 
-// Button for an async action: disabled (and optionally relabelled) until the returned promise settles.
+// Przycisk wyłączony (opcjonalnie z innym napisem), dopóki akcja się nie zakończy.
 export default function AsyncButton({ onClick, disabled, pendingText, children, ...props }) {
   const [pending, wrap] = usePending()
   return (

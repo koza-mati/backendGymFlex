@@ -16,7 +16,6 @@ import java.util.Optional;
 @Repository
 public interface FitnessClassRepository extends JpaRepository<FitnessClassEntity, Long> {
 
-    // 1. Grafik zajęć w podanym przedziale czasowym
     List<FitnessClassEntity> findAllByStartTimeBetweenAndIsActiveTrue(LocalDateTime start, LocalDateTime end);
 
     List<FitnessClassEntity> findAllByIsActiveTrueAndStartTimeAfterOrderByStartTimeAsc(LocalDateTime startTime);
@@ -32,12 +31,12 @@ public interface FitnessClassRepository extends JpaRepository<FitnessClassEntity
             "FROM v_class_occupancy ORDER BY occupancy_pct DESC, start_time ASC", nativeQuery = true)
     List<ClassOccupancyProjection> findUpcomingOccupancyByPercentage();
 
-    // 2. BLOKADA PESYMISTYCZNA dla Transakcji 1 (WNF.06) - zapobiega overbookingowi
+    // T1: SELECT ... FOR UPDATE – równoległe zapisy na te same zajęcia czekają w kolejce, więc limit miejsc się nie rozjedzie
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM FitnessClassEntity f WHERE f.id = :id AND f.isActive = true")
     Optional<FitnessClassEntity> findByIdAndLockForUpdate(@Param("id") Long id);
 
-    // 3. Wywołanie procedury składowanej PostgreSQL (cancel_class)
+    // procedura z migracji V2
     @Procedure(procedureName = "cancel_class")
     void cancelClass(@Param("p_class_id") Long classId, @Param("p_admin_id") Long adminId);
 }

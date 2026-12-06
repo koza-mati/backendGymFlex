@@ -17,8 +17,7 @@ public class AuditLogService {
     private final AuditLogRepository auditLogRepository;
 
     /**
-     * Pobiera całą historię operacji w systemie.
-     * Tabela AUDIT_LOGS jest strukturą typu append-only (tylko do dopisywania).
+     * Cały dziennik. Wpisów nie da się edytować ani usuwać – pilnuje tego trigger z migracji V4.
      */
     public List<AuditLogResponseDto> getAllLogs() {
         return auditLogRepository.findAll().stream().map(entity -> {

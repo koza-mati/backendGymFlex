@@ -13,20 +13,18 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<UsersEntity, Long>{
-    // Do logowania przez email
     Optional<UsersEntity> findByEmail(String email);
 
+    // T2: blokada konta klienta, żeby dwa równoległe zakupy nie policzyły tej samej daty startu
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM UsersEntity u WHERE u.email = :email")
     Optional<UsersEntity> findByEmailForUpdate(@Param("email") String email);
 
-    // Do sprawdzania unikalności przy rejestracji
     boolean existsByEmail(String email);
 
-    // Do pobierania np. samych trenerów
     List<UsersEntity> findByRole(String role);
 
-    // Zaawansowane zapytanie: Najaktywniejsi klienci (3+ treningów w 30 dni + opłacony karnet)
+    // Raport najaktywniejszych: obecności z 30 dni, a podzapytanie odsiewa osoby bez ważnego, opłaconego karnetu
     @Query(value = "SELECT u.id AS \"id\", u.first_name AS \"firstName\", u.last_name AS \"lastName\", " +
             "COUNT(r.id) AS \"trainings30d\" " +
             "FROM users u " +

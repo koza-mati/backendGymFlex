@@ -32,7 +32,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * T2 - zakup karnetu (WB.03, WF.11, WNF.08): daty ważności, cena z chwili zakupu, płatność, audyt.
+ * T2 (WB.03, WF.11, WNF.08): daty kolejnych karnetów się nie nakładają, płatność ma cenę z dnia zakupu,
+ * a zakup trafia do dziennika.
  */
 @ExtendWith(MockitoExtension.class)
 class MembershipServiceTest {

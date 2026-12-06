@@ -1,8 +1,8 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test')
 
-// Tests change the data (purchases, reservations, attendance), so they run one by one
-// against a separate database with fresh demo data - see "End-to-end tests" in README.md.
+// Testy zmieniają dane (zakupy, zapisy, obecności), więc idą po kolei, na osobnej bazie
+// ze świeżymi danymi demo – instrukcja w README, sekcja "Testy e2e".
 module.exports = defineConfig({
   testDir: './tests',
   workers: 1,
@@ -23,7 +23,7 @@ module.exports = defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        // optional: use an already installed Chromium instead of `npx playwright install chromium`
+        // można wskazać już zainstalowane Chromium zamiast pobierać je przez `npx playwright install`
         launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
       },
     },

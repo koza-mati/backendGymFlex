@@ -11,7 +11,6 @@ public class AuthenticationRequestDto {
     @NotBlank(message = "Hasło jest wymagane")
     private String password;
 
-    // Dodaj gettery i settery
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPassword() { return password; }

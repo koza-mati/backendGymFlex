@@ -12,10 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Serwis zarządzający ofertą klubu (cennikiem).
- * Adnotacja @Transactional(readOnly = true) optymalizuje zapytania SELECT.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -23,9 +19,6 @@ public class MembershipTypeService {
 
     private final MembershipTypeRepository membershipTypeRepository;
 
-    /**
-     * Mapuje encję bazodanową na bezpieczny obiekt DTO zwracany na zewnątrz API.
-     */
     private MembershipTypeResponseDto mapToResponseDto(MembershipTypeEntity entity) {
         MembershipTypeResponseDto dto = new MembershipTypeResponseDto();
         dto.setId(entity.getId());
@@ -36,9 +29,6 @@ public class MembershipTypeService {
         return dto;
     }
 
-    /**
-     * Pobiera tylko te typy karnetów, które są aktualnie dostępne w sprzedaży.
-     */
     public List<MembershipTypeResponseDto> getAllActiveTypes() {
         return membershipTypeRepository.findAllByIsActiveTrue().stream().map(this::mapToResponseDto).collect(Collectors.toList());
     }
@@ -48,9 +38,6 @@ public class MembershipTypeService {
         return mapToResponseDto(entity);
     }
 
-    /**
-     * Tworzy nowy wpis w cenniku.
-     */
     @Transactional
     public MembershipTypeResponseDto createType(MembershipTypeRequestDto requestDto) {
         MembershipTypeEntity entity = new MembershipTypeEntity();
@@ -64,9 +51,6 @@ public class MembershipTypeService {
         return mapToResponseDto(savedEntity);
     }
 
-    /**
-     * Aktualizuje parametry istniejącego karnetu.
-     */
     @Transactional
     public MembershipTypeResponseDto updateType(Long id, MembershipTypeRequestDto requestDto) {
         MembershipTypeEntity entity = membershipTypeRepository.findById(id).orElseThrow(() -> new NotFoundException("Typ karnetu o ID " + id + " nie istnieje!"));
@@ -74,13 +58,12 @@ public class MembershipTypeService {
         entity.setPrice(requestDto.getPrice());
         entity.setDurationDays(requestDto.getDurationDays());
 
-        // Zapis realizowany jest automatycznie przez mechanizm Dirty Checking w Hibernate
+        // bez save(): Hibernate sam zapisze zmiany zarządzanej encji przy commicie
         return mapToResponseDto(entity);
     }
 
     /**
-     * Soft Delete (Miękkie usuwanie).
-     * Ukrywa karnet z oferty, ale zachowuje go w bazie dla spójności danych historycznych w tabelach Membership i Payments.
+     * Wycofanie ze sprzedaży zamiast usuwania – sprzedane karnety nadal wskazują na ten typ.
      */
     @Transactional
     public void deActiveType(Long id) {

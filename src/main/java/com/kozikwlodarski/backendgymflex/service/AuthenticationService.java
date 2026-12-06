@@ -17,7 +17,6 @@ public class AuthenticationService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
-    // Jawny konstruktor (omijamy problemy z Lombokiem)
     public AuthenticationService(UserRepository userRepository, JwtService jwtService, AuthenticationManager authenticationManager) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
@@ -25,7 +24,7 @@ public class AuthenticationService {
     }
 
     public AuthenticationResponseDto authenticate(AuthenticationRequestDto request) {
-        // Weryfikacja e-maila i hasła (BCrypt) przez Spring Security; błąd -> 401
+        // złe hasło albo wyłączone konto rzuca wyjątek, który kończy się odpowiedzią 401
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
         UsersEntity user = userRepository.findByEmail(request.getEmail())
