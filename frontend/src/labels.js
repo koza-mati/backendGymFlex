@@ -112,3 +112,29 @@ export const membershipState = (membership) => {
   if (membership.startDate > today) return { label: 'Zaplanowany', className: 'status-amber' }
   return { label: 'Aktywny', className: 'status-green' }
 }
+
+// Daty karnetów (YYYY-MM-DD) liczone w UTC, żeby zmiana czasu nie przesunęła dnia.
+export const addDays = (iso, days) => {
+  const date = new Date(`${iso}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+export const daysBetween = (fromIso, toIso) =>
+  Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000)
+export const daysLabel = (count) => `${count} ${count === 1 ? 'dzień' : 'dni'}`
+
+export const activeMembership = (memberships) =>
+  memberships.find((membership) => membership.active && membershipState(membership).label === 'Aktywny')
+
+// Te same reguły co MembershipService.purchaseMembership: nowy karnet zaczyna się dziś albo dzień po końcu
+// ostatniego opłaconego karnetu, a kończy po durationDays dniach (włącznie z pierwszym).
+export const purchasePeriod = (memberships, durationDays) => {
+  const today = todayIso()
+  const latestEnd = memberships
+    .filter((membership) => membership.active && membership.paymentStatus === 'PAID')
+    .map((membership) => membership.endDate)
+    .sort()
+    .at(-1)
+  const start = latestEnd && latestEnd >= today ? addDays(latestEnd, 1) : today
+  return { start, end: addDays(start, durationDays - 1) }
+}

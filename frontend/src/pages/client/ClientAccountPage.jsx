@@ -4,11 +4,26 @@ import AsyncButton from '../../components/AsyncButton.jsx'
 import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
+import StatTile, { StatGrid } from '../../components/StatTiles.jsx'
 import Status from '../../components/Status.jsx'
-import { fmtDate, fmtDay, money, paymentMethodLabel } from '../../labels.js'
+import {
+  activeMembership,
+  daysBetween,
+  daysLabel,
+  fmtDate,
+  fmtDay,
+  fmtWhen,
+  membershipState,
+  money,
+  paymentMethodLabel,
+  todayIso,
+} from '../../labels.js'
 
-export default function ClientAccountPage({ run }) {
+const DAY = 24 * 60 * 60 * 1000
+
+export default function ClientAccountPage({ run, onNavigate }) {
   const [data, setData] = useState({ memberships: [], reservations: [], payments: [] })
+  const [loaded, setLoaded] = useState(false)
   const load = useCallback(async () => {
     const [memberships, reservations, payments] = await Promise.all([
       api('/api/memberships/mine'),
@@ -16,6 +31,7 @@ export default function ClientAccountPage({ run }) {
       api('/api/payments/mine'),
     ])
     setData({ memberships, reservations, payments })
+    setLoaded(true)
   }, [])
   useEffect(() => {
     run(load)
@@ -23,26 +39,87 @@ export default function ClientAccountPage({ run }) {
   const cancel = (reservationId) =>
     run(() => api(`/api/reservations/${reservationId}`, { method: 'DELETE' }), 'Wypisano z zajęć.').then(load)
 
+  const now = Date.now()
+  const startOf = (reservation) => new Date(reservation.startTime).getTime()
+  const upcoming = data.reservations
+    .filter((r) => r.status === 'CONFIRMED' && startOf(r) > now)
+    .sort((a, b) => startOf(a) - startOf(b))
+  const history = data.reservations.filter((r) => !upcoming.includes(r)).sort((a, b) => startOf(b) - startOf(a))
+  const attendedLastMonth = data.reservations.filter(
+    (r) => r.status === 'ATTENDED' && startOf(r) <= now && startOf(r) > now - 30 * DAY,
+  ).length
+  const active = activeMembership(data.memberships)
+  const next = upcoming[0]
+  const showSchedule = (
+    <button type="button" className="button-outline !px-4 !py-2" onClick={() => onNavigate('schedule', 'classes')}>
+      Zobacz grafik
+    </button>
+  )
+
   return (
     <>
       <SectionTitle kicker="TWOJE GYMFLEX" title="Moje konto" />
-      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+      {loaded && (
+        <div className="mt-8">
+          <StatGrid>
+            {active ? (
+              <StatTile
+                featured
+                label="AKTYWNY KARNET"
+                value={daysLabel(daysBetween(todayIso(), active.endDate) + 1)}
+                hint={`${active.membershipTypeName} · ważny do ${fmtDay(active.endDate)}`}
+              />
+            ) : (
+              <StatTile label="AKTYWNY KARNET" value="Brak" hint="Nie masz aktywnego karnetu.">
+                <button
+                  type="button"
+                  className="button-lime !px-4 !py-2"
+                  onClick={() => onNavigate('schedule', 'passes')}
+                >
+                  Kup karnet <span>→</span>
+                </button>
+              </StatTile>
+            )}
+            {next ? (
+              <StatTile
+                label="NAJBLIŻSZE ZAJĘCIA"
+                value={next.className}
+                hint={`${fmtWhen(next.startTime)} · ${next.trainerFullName}`}
+              />
+            ) : (
+              <StatTile label="NAJBLIŻSZE ZAJĘCIA" value="Brak" hint="Nie masz zaplanowanych zajęć.">
+                {showSchedule}
+              </StatTile>
+            )}
+            <StatTile label="ODBYTE TRENINGI" value={attendedLastMonth} hint="w ostatnich 30 dniach" />
+            <StatTile label="NADCHODZĄCE REZERWACJE" value={upcoming.length} hint="zajęcia, na które jesteś zapisany" />
+          </StatGrid>
+        </div>
+      )}
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Panel title="Moje karnety">
-          {data.memberships.map((m) => (
-            <div className="list-row" key={m.membershipId}>
-              <div>
-                <b>{m.membershipTypeName}</b>
-                <p className="muted">
-                  {fmtDay(m.startDate)} – {fmtDay(m.endDate)}
-                </p>
+          {data.memberships.map((m) => {
+            const state = membershipState(m)
+            return (
+              <div className="list-row" key={m.membershipId}>
+                <div>
+                  <b>{m.membershipTypeName}</b>
+                  <p className="muted">
+                    {fmtDay(m.startDate)} – {fmtDay(m.endDate)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <span className={`status ${state.className}`}>{state.label}</span>
+                  <Status value={m.paymentStatus} />
+                </div>
               </div>
-              <Status value={m.paymentStatus} />
-            </div>
-          ))}
+            )
+          })}
           {!data.memberships.length && <Empty text="Nie masz jeszcze karnetu." />}
         </Panel>
         <Panel title="Moje rezerwacje">
-          {data.reservations.map((r) => (
+          {!upcoming.length && <Empty text="Nie masz nadchodzących rezerwacji.">{showSchedule}</Empty>}
+          {[...upcoming, ...history].map((r) => (
             <div className="list-row" key={r.reservationId}>
               <div>
                 <b>{r.className}</b>
@@ -50,7 +127,7 @@ export default function ClientAccountPage({ run }) {
                   {fmtDate(r.startTime)} · {r.trainerFullName}
                 </p>
               </div>
-              {r.status === 'CONFIRMED' && new Date(r.startTime) > new Date() ? (
+              {upcoming.includes(r) ? (
                 <AsyncButton
                   className="button-quiet"
                   onClick={() => cancel(r.reservationId)}
@@ -63,7 +140,6 @@ export default function ClientAccountPage({ run }) {
               )}
             </div>
           ))}
-          {!data.reservations.length && <Empty text="Nie masz nadchodzących rezerwacji." />}
         </Panel>
       </div>
       <div className="mt-6">

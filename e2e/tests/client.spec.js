@@ -49,6 +49,12 @@ test('zapis bez karnetu jest odrzucony', async () => {
 test('zakup karnetu', async () => {
   const pass = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Miesięczny', exact: true }) })
   await pass.getByRole('button', { name: /Kup karnet/ }).click()
+
+  // przed zakupem podsumowanie; nowy klient nie ma karnetu, więc ten zaczyna się od razu
+  const summary = page.getByRole('alertdialog')
+  await expect(summary).toContainText('Miesięczny')
+  await expect(summary).toContainText('Karnet zacznie działać od razu po zakupie.')
+  await summary.getByRole('button', { name: 'Potwierdź' }).click()
   await expectToast(page, 'Karnet kupiony.', 'success')
   await closeToasts(page)
 

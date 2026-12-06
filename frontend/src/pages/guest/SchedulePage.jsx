@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, json } from '../../api.js'
 import AsyncButton from '../../components/AsyncButton.jsx'
+import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import Empty from '../../components/Empty.jsx'
 import Meter from '../../components/Meter.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
-import { dayIso, dayName, fmtLongDay, fmtTime, fmtWhen, money, PAYMENT_METHOD_OPTIONS } from '../../labels.js'
+import {
+  dayIso,
+  dayName,
+  fmtDay,
+  fmtLongDay,
+  fmtTime,
+  fmtWhen,
+  money,
+  PAYMENT_METHOD_OPTIONS,
+  paymentMethodLabel,
+  purchasePeriod,
+  todayIso,
+} from '../../labels.js'
 
 const freeSpots = (item) => Math.max(item.maxCapacity - item.booked, 0)
 
@@ -18,7 +31,7 @@ const groupByDay = (classes) =>
     return days
   }, [])
 
-export default function SchedulePage({ user, run, onAuth, pendingClass, onPendingHandled }) {
+export default function SchedulePage({ user, run, onAuth, pendingClass, onPendingHandled, anchor, onAnchorHandled }) {
   const [classes, setClasses] = useState([])
   const [types, setTypes] = useState([])
   const [loaded, setLoaded] = useState(false)
@@ -26,15 +39,19 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
   const [paymentMethod, setPaymentMethod] = useState('CARD')
   const [buyingId, setBuyingId] = useState(null)
   const [myClassIds, setMyClassIds] = useState(new Set())
+  const [memberships, setMemberships] = useState([])
+  const confirm = useConfirm()
   const isClient = user?.role === 'CLIENT'
   const load = useCallback(async () => {
-    const [classRows, typeRows, reservations] = await Promise.all([
+    const [classRows, typeRows, reservations, membershipRows] = await Promise.all([
       api('/api/classes'),
       api('/api/membership-types'),
       isClient ? api('/api/reservations/mine') : [],
+      isClient ? api('/api/memberships/mine') : [],
     ])
     setClasses(classRows)
     setTypes(typeRows)
+    setMemberships(membershipRows)
     setMyClassIds(new Set(reservations.filter((r) => r.status === 'CONFIRMED').map((r) => r.fitnessClassId)))
     setLoaded(true)
   }, [isClient])
@@ -62,15 +79,41 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
     if (!myClassIds.has(pendingClass.id)) reserve(pendingClass.id)
   }, [pendingClass, loaded])
 
-  // jeden zakup naraz: wszystkie przyciski "Kup karnet" czekają na odpowiedź
-  const buy = async (typeId) => {
+  // przewijamy dopiero po wczytaniu danych, wcześniej strona jest za krótka
+  useEffect(() => {
+    if (!anchor || !loaded) return
+    document.getElementById(anchor)?.scrollIntoView({ block: 'start' })
+    onAnchorHandled()
+  }, [anchor, loaded])
+
+  // Przed zakupem podsumowanie z datami liczonymi tak jak w backendzie.
+  // Jeden zakup naraz: wszystkie przyciski "Kup karnet" czekają na odpowiedź.
+  const buy = async (type) => {
     if (buyingId !== null) return
-    setBuyingId(typeId)
+    const { start, end } = purchasePeriod(memberships, type.durationDays)
+    const confirmed = await confirm({
+      title: 'Podsumowanie zakupu',
+      message:
+        start === todayIso()
+          ? 'Karnet zacznie działać od razu po zakupie.'
+          : 'Masz jeszcze ważny karnet, więc nowy zacznie się dzień po jego końcu.',
+      details: [
+        ['Karnet', type.name],
+        ['Cena', money(type.price)],
+        ['Metoda płatności', paymentMethodLabel(paymentMethod)],
+        ['Ważny', `${fmtDay(start)} – ${fmtDay(end)}`],
+      ],
+      confirmLabel: 'Potwierdź',
+      tone: 'primary',
+    })
+    if (!confirmed) return
+    setBuyingId(type.id)
     try {
       await run(
-        () => api('/api/memberships/purchase', json('POST', { membershipTypeId: typeId, paymentMethod })),
+        () => api('/api/memberships/purchase', json('POST', { membershipTypeId: type.id, paymentMethod })),
         'Karnet kupiony.',
       )
+      await load().catch(() => {})
     } finally {
       setBuyingId(null)
     }
@@ -180,7 +223,7 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
         )}
       </section>
 
-      <section className="mt-16">
+      <section id="passes" className="mt-16 scroll-mt-6">
         <SectionTitle
           kicker="WYBIERZ SWÓJ PLAN"
           title="Karnety"
@@ -223,7 +266,7 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
               <p className={`mt-1 text-sm ${index === 1 ? 'text-white/50' : 'text-slate-500'}`}>jednorazowo</p>
               {isClient && (
                 <button
-                  onClick={() => buy(type.id)}
+                  onClick={() => buy(type)}
                   disabled={buyingId !== null}
                   aria-busy={buyingId === type.id || undefined}
                   className={`mt-6 w-full ${index === 1 ? 'button-lime' : 'button-outline'}`}

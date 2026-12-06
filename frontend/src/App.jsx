@@ -21,6 +21,12 @@ export default function App() {
     setAuthMode('login')
     setView('auth')
   }
+  // sekcja grafiku, do której przewinąć po przejściu z konta („Kup karnet” → karnety, „Zobacz grafik” → zajęcia)
+  const [scheduleAnchor, setScheduleAnchor] = useState(null)
+  const goTo = (target, anchor = null) => {
+    setView(target)
+    setScheduleAnchor(anchor)
+  }
   const [loading, setLoading] = useState(Boolean(getToken()))
   const { toasts, notify, dismiss } = useToasts()
 
@@ -98,9 +104,11 @@ export default function App() {
             onAuth={openLogin}
             pendingClass={pendingClass}
             onPendingHandled={() => setPendingClass(null)}
+            anchor={scheduleAnchor}
+            onAnchorHandled={() => setScheduleAnchor(null)}
           />
         )}
-        {view === 'account' && user?.role === 'CLIENT' && <ClientAccountPage run={run} />}
+        {view === 'account' && user?.role === 'CLIENT' && <ClientAccountPage run={run} onNavigate={goTo} />}
         {view === 'trainer' && user?.role === 'TRAINER' && <TrainerPage run={run} />}
         {view === 'admin' && user?.role === 'ADMIN' && <AdminPage user={user} run={run} />}
         {view !== 'auth' && view !== 'schedule' && !user && (
