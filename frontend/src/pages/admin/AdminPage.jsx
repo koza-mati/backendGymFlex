@@ -3,6 +3,7 @@ import SectionTitle from '../../components/SectionTitle.jsx'
 import { ADMIN_TABS } from '../../labels.js'
 import AdminClasses from './AdminClasses.jsx'
 import AdminLogs from './AdminLogs.jsx'
+import AdminMemberships from './AdminMemberships.jsx'
 import AdminOverview from './AdminOverview.jsx'
 import AdminPasses from './AdminPasses.jsx'
 import AdminPayments from './AdminPayments.jsx'
@@ -23,6 +24,7 @@ export default function AdminPage({ run }) {
       {tab === 'overview' && <AdminOverview run={run} />}
       {tab === 'classes' && <AdminClasses run={run} />}
       {tab === 'passes' && <AdminPasses run={run} />}
+      {tab === 'memberships' && <AdminMemberships run={run} />}
       {tab === 'users' && <AdminUsers run={run} />}
       {tab === 'payments' && <AdminPayments run={run} />}
       {tab === 'logs' && <AdminLogs run={run} />}
