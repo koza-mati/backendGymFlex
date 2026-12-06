@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, getToken, setToken } from './api.js'
+import { api, getToken, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE, setToken } from './api.js'
 import Toasts, { useToasts } from './components/Toasts.jsx'
 import AdminPage from './pages/admin/AdminPage.jsx'
 import ClientAccountPage from './pages/client/ClientAccountPage.jsx'
@@ -36,6 +36,17 @@ export default function App() {
   useEffect(() => {
     refreshProfile()
   }, [refreshProfile])
+
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+      setAuthMode('login')
+      setView('auth')
+      notify('error', SESSION_EXPIRED_MESSAGE)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [notify])
 
   // Runs an API action; shows the success text (if given) or the error message as a toast.
   // Loading a view passes no success text, so it never hides messages that are already visible.
