@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 public class PaymentStatusRequestDto {
-    @NotBlank
-    @Pattern(regexp = "PENDING|PAID|FAILED|REFUNDED")
+    @NotBlank(message = "Status jest wymagany")
+    @Pattern(regexp = "PENDING|PAID|FAILED|REFUNDED", message = "Nieobsługiwany status płatności")
     private String status;
 }
