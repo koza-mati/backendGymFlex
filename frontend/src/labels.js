@@ -7,6 +7,14 @@ export const fmtDayChip = (value) =>
 export const fmtTime = (value) => new Intl.DateTimeFormat('pl-PL', { timeStyle: 'short' }).format(new Date(value))
 export const fmtDay = (value) =>
   new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`))
+export const fmtPct = (value) => `${new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 }).format(value)}%`
+// polska odmiana po liczbie: plural(1, 'osoba', 'osoby', 'osób') → „1 osoba”, 3 → „3 osoby”, 5 → „5 osób”
+export const pluralWord = (count, one, few, many) => {
+  const tens = count % 100
+  const units = count % 10
+  return count === 1 ? one : units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? few : many
+}
+export const plural = (count, one, few, many) => `${count} ${pluralWord(count, one, few, many)}`
 export const money = (value) => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(value)
 
 export const PAYMENT_METHOD_OPTIONS = [

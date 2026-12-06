@@ -214,6 +214,14 @@ button[aria-busy='true'] {
   background: #f1f5f9;
   color: #475569;
 }
+.button-mini-outline {
+  border: 1px solid #f3c4c0;
+  background: white;
+  color: #a8322b;
+}
+.button-mini-outline:hover {
+  background: #fff0ef;
+}
 .hero-panel {
   position: relative;
   min-height: 195px;
