@@ -43,6 +43,8 @@ test('raport: obłożenie zajęć i najaktywniejsi klienci', async ({ page }) =>
   const occupancy = panel(page, 'Obłożenie nadchodzących zajęć')
   await expect(occupancy.locator('tbody tr').first()).toBeVisible()
   await expect(occupancy.locator('tbody tr').filter({ hasText: 'Pilates' })).toContainText('100%')
+  await expect(occupancy.locator('tbody tr').filter({ hasText: 'Crossfit' })).toContainText(/\d+,\d%/)
+  await expect(page.getByText('ŚREDNIE OBŁOŻENIE', { exact: true })).toBeVisible()
 
   const active = panel(page, 'Najaktywniejsi klienci · ostatnie 30 dni')
   await expect(active.locator('tbody tr').first()).toBeVisible()
