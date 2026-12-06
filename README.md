@@ -44,7 +44,7 @@ Przy profilu `local` Flyway wgrywa też `src/main/resources/db/demo/R__demo_data
 | --- | --- | --- |
 | `admin@gymflex.local` | ADMIN | `Admin123!` |
 | `tomasz@gymflex.local`, `anna@gymflex.local` | TRAINER | `Trener123!` |
-| `kasia`, `piotr`, `ewa`, `marek`, `ola` `@gymflex.local` | CLIENT z ważnym karnetem | `Klient123!` |
+| `kasia@gymflex.local`, `piotr@gymflex.local`, `ewa@gymflex.local`, `marek@gymflex.local`, `ola@gymflex.local` | CLIENT z ważnym karnetem | `Klient123!` |
 | `jan@gymflex.local` | CLIENT z wygasłym karnetem | `Klient123!` |
 
 Przygotowane przypadki:

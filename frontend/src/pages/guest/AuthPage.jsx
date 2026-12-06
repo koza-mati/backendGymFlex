@@ -60,9 +60,14 @@ export default function AuthPage({ mode, onMode, onSuccess, run }) {
             />
           </>
         )}
+        {/* przy logowaniu zwykłe pole tekstowe, żeby przeglądarka nie blokowała wysyłki swoją walidacją adresu */}
         <Field
           label="Adres e-mail"
-          type="email"
+          type={register ? 'email' : 'text'}
+          inputMode="email"
+          autoComplete={register ? 'email' : 'username'}
+          autoCapitalize="none"
+          spellCheck={false}
           value={form.email}
           onChange={(value) => setForm({ ...form, email: value })}
           required
