@@ -148,7 +148,8 @@ public class FitnessClassService {
                 && !fitnessClass.getTrainer().getEmail().equals(trainerEmail)) {
             throw new ForbiddenException("Możesz przeglądać uczestników tylko własnych zajęć.");
         }
-        return reservationRepository.findByFitnessClassIdAndStatus(classId, "CONFIRMED").stream().map(reservation -> {
+        // Wszystkie nieanulowane rezerwacje: CONFIRMED (do oznaczenia), ATTENDED i NO_SHOW (już oznaczone)
+        return reservationRepository.findByFitnessClassIdAndStatusNotOrderByUsersLastNameAscUsersFirstNameAsc(classId, "CANCELLED").stream().map(reservation -> {
             ReservationResponseDto dto = new ReservationResponseDto();
             dto.setReservationId(reservation.getId());
             dto.setUserId(reservation.getUsers().getId());

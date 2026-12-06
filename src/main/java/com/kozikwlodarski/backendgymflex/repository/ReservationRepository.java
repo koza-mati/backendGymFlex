@@ -19,6 +19,9 @@ public interface ReservationRepository extends JpaRepository<ReservationEntity, 
     List<ReservationEntity> findByUsersId(Long userId);
 
     List<ReservationEntity> findByFitnessClassIdAndStatus(Long classId, String status);
+
+    // Uczestnicy zajęć z każdym statusem poza wskazanym (np. bez anulowanych), alfabetycznie
+    List<ReservationEntity> findByFitnessClassIdAndStatusNotOrderByUsersLastNameAscUsersFirstNameAsc(Long classId, String status);
     Optional<ReservationEntity> findByIdAndUsersEmail(Long id, String email);
     Optional<ReservationEntity> findByIdAndFitnessClassId(Long id, Long classId);
 }

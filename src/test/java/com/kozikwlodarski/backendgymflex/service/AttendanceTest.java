@@ -1,6 +1,7 @@
 package com.kozikwlodarski.backendgymflex.service;
 
 import com.kozikwlodarski.backendgymflex.dto.request.AttendanceRequestDto;
+import com.kozikwlodarski.backendgymflex.dto.response.ReservationResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.AuditLogEntity;
 import com.kozikwlodarski.backendgymflex.entity.FitnessClassEntity;
 import com.kozikwlodarski.backendgymflex.entity.ReservationEntity;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -108,6 +110,27 @@ class AttendanceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("rozpoczęciu");
         verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void participantsIncludeAlreadyMarkedReservations() {
+        UsersEntity client = new UsersEntity();
+        client.setId(4L);
+        client.setFirstName("Katarzyna");
+        client.setLastName("Kowalska");
+        reservation.setUsers(client);
+        reservation.setStatus("ATTENDED");
+        when(fitnessClassRepository.findById(10L)).thenReturn(Optional.of(fitnessClass));
+        when(userRepository.findByEmail(TRAINER_EMAIL)).thenReturn(Optional.of(trainer));
+        when(reservationRepository.findByFitnessClassIdAndStatusNotOrderByUsersLastNameAscUsersFirstNameAsc(10L, "CANCELLED"))
+                .thenReturn(List.of(reservation));
+
+        List<ReservationResponseDto> participants = fitnessClassService.getClassParticipants(10L, TRAINER_EMAIL);
+
+        assertThat(participants).singleElement().satisfies(p -> {
+            assertThat(p.getUserFullName()).isEqualTo("Katarzyna Kowalska");
+            assertThat(p.getStatus()).isEqualTo("ATTENDED");
+        });
     }
 
     @Test

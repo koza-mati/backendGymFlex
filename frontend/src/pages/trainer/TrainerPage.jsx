@@ -3,6 +3,7 @@ import { api, json } from '../../api.js'
 import Empty from '../../components/Empty.jsx'
 import Panel from '../../components/Panel.jsx'
 import SectionTitle from '../../components/SectionTitle.jsx'
+import Status from '../../components/Status.jsx'
 import { fmtDate } from '../../labels.js'
 
 export default function TrainerPage({ run }) {
@@ -12,10 +13,14 @@ export default function TrainerPage({ run }) {
   useEffect(() => {
     run(load)
   }, [load])
-  const showParticipants = async (id) => {
-    const rows = await run(() => api(`/api/classes/${id}/participants`))
-    if (rows) setParticipants({ ...participants, [id]: rows })
+
+  const fetchParticipants = async (id) => {
+    const rows = await api(`/api/classes/${id}/participants`)
+    setParticipants((current) => ({ ...current, [id]: rows }))
   }
+  const showParticipants = (id) => run(() => fetchParticipants(id))
+  // Refresh after marking without going through run(), so the confirmation message stays visible.
+  const refreshParticipants = (id) => fetchParticipants(id).catch(() => {})
 
   return (
     <>
@@ -36,24 +41,12 @@ export default function TrainerPage({ run }) {
                 </button>
               </div>
               {participants[item.id] && (
-                <div className="mt-4 space-y-2">
-                  {participants[item.id].map((person) => (
-                    <div className="list-row !px-0" key={person.reservationId}>
-                      <span className="text-sm">{person.userFullName}</span>
-                      {new Date(item.startTime) <= new Date() ? (
-                        <AttendanceActions
-                          item={item}
-                          person={person}
-                          run={run}
-                          onDone={() => showParticipants(item.id)}
-                        />
-                      ) : (
-                        <span className="muted">Zapisany</span>
-                      )}
-                    </div>
-                  ))}
-                  {!participants[item.id].length && <p className="muted">Brak zapisanych osób.</p>}
-                </div>
+                <Participants
+                  item={item}
+                  people={participants[item.id]}
+                  run={run}
+                  onMarked={() => refreshParticipants(item.id)}
+                />
               )}
             </div>
           ))}
@@ -64,12 +57,41 @@ export default function TrainerPage({ run }) {
   )
 }
 
+function Participants({ item, people, run, onMarked }) {
+  const started = new Date(item.startTime) <= new Date()
+  const count = (status) => people.filter((person) => person.status === status).length
+  if (!people.length) return <p className="muted mt-4">Brak zapisanych osób.</p>
+  return (
+    <div className="mt-4 space-y-2">
+      <p className="muted">
+        Zapisanych: {people.length}
+        {started &&
+          ` · obecni: ${count('ATTENDED')} · nieobecni: ${count('NO_SHOW')} · do oznaczenia: ${count('CONFIRMED')}`}
+      </p>
+      {people.map((person) => (
+        <div className="list-row !px-0" key={person.reservationId}>
+          <span className="text-sm">{person.userFullName}</span>
+          <div className="flex items-center gap-2">
+            <Status value={person.status} />
+            {started && person.status === 'CONFIRMED' && (
+              <AttendanceActions item={item} person={person} run={run} onDone={onMarked} />
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function AttendanceActions({ item, person, run, onDone }) {
-  const mark = (status) =>
-    run(
+  const mark = async (status) => {
+    await run(
       () => api(`/api/classes/${item.id}/reservations/${person.reservationId}/attendance`, json('PUT', { status })),
-      'Zapisano obecność.',
-    ).then(onDone)
+      `${status === 'ATTENDED' ? 'Obecność' : 'Nieobecność'} zapisana: ${person.userFullName}.`,
+    )
+    // refresh also after an error (e.g. someone already marked it) to show the current state
+    onDone()
+  }
   return (
     <div className="flex gap-2">
       <button className="button-mini" onClick={() => mark('ATTENDED')}>
