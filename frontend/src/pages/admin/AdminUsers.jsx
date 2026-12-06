@@ -3,6 +3,7 @@ import { api, json } from '../../api.js'
 import Empty from '../../components/Empty.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
+import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { STAFF_ROLE_OPTIONS } from '../../labels.js'
 
 export default function AdminUsers({ run }) {
@@ -68,12 +69,19 @@ function AdminUserForm({ run }) {
 
 function AdminUserList({ run }) {
   const [users, setUsers] = useState([])
+  const confirm = useConfirm()
   const load = useCallback(async () => setUsers(await api('/api/users/admin')), [])
   useEffect(() => {
     run(load)
   }, [load])
-  const deactivate = (user) =>
-    run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
+  const deactivate = async (user) => {
+    const ok = await confirm({
+      title: 'Dezaktywować konto?',
+      message: `Logowanie na konto ${user.firstName} ${user.lastName} (${user.email}) zostanie zablokowane. Dane i historia konta zostaną zachowane.`,
+      confirmLabel: 'Dezaktywuj konto',
+    })
+    if (ok) run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
+  }
 
   return (
     <Panel title="Konta użytkowników">

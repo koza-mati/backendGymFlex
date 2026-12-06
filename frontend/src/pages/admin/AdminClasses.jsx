@@ -3,6 +3,7 @@ import { api, json } from '../../api.js'
 import Empty from '../../components/Empty.jsx'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
+import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { fmtDate } from '../../labels.js'
 
 const blankClass = { title: '', maxCapacity: 12, startTime: '', endTime: '', trainerId: '' }
@@ -16,6 +17,7 @@ export default function AdminClasses({ run }) {
   const [trainers, setTrainers] = useState([])
   const [form, setForm] = useState(blankClass)
   const [editingId, setEditingId] = useState(null)
+  const confirm = useConfirm()
   const load = useCallback(async () => {
     const [items, users] = await Promise.all([api('/api/classes'), api('/api/users/trainers')])
     setClasses(items)
@@ -57,8 +59,14 @@ export default function AdminClasses({ run }) {
     setEditingId(null)
     setForm(blankClass)
   }
-  const cancelClass = (item) =>
-    run(() => api(`/api/classes/${item.id}`, { method: 'DELETE' }), 'Zajęcia odwołane.').then(load)
+  const cancelClass = async (item) => {
+    const ok = await confirm({
+      title: 'Odwołać zajęcia?',
+      message: `Zajęcia „${item.title}” (${fmtDate(item.startTime)}) zostaną odwołane, wszystkie rezerwacje anulowane, a zapisani klienci dostaną e-mail. Tej operacji nie można cofnąć.`,
+      confirmLabel: 'Odwołaj zajęcia',
+    })
+    if (ok) run(() => api(`/api/classes/${item.id}`, { method: 'DELETE' }), 'Zajęcia odwołane.').then(load)
+  }
 
   return (
     <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">

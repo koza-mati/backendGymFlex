@@ -46,6 +46,7 @@ button {
 .button-dark,
 .button-lime,
 .button-outline,
+.button-danger,
 .button-quiet,
 .button-mini,
 .tab-button {
@@ -86,6 +87,29 @@ button {
 }
 .button-outline:hover {
   border-color: #111827;
+}
+.button-danger {
+  background: #be123c;
+  color: white;
+}
+.button-danger:hover {
+  background: #9f1239;
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 0.45);
+}
+.dialog {
+  width: min(28rem, 100%);
+  border-radius: 1.25rem;
+  background: white;
+  padding: 1.5rem;
+  box-shadow: 0 30px 60px -20px rgb(15 23 42 / 0.45);
 }
 .button-quiet {
   padding: 0.5rem 0.65rem;

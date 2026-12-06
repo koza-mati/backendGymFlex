@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
 import Field from '../../components/Field.jsx'
 import Panel from '../../components/Panel.jsx'
+import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { money } from '../../labels.js'
 
 const blankPass = { name: '', price: '', durationDays: 30 }
@@ -10,6 +11,7 @@ export default function AdminPasses({ run }) {
   const [types, setTypes] = useState([])
   const [form, setForm] = useState(blankPass)
   const [editingId, setEditingId] = useState(null)
+  const confirm = useConfirm()
   const load = useCallback(async () => setTypes(await api('/api/membership-types')), [])
   useEffect(() => {
     run(load)
@@ -36,8 +38,14 @@ export default function AdminPasses({ run }) {
     setEditingId(null)
     setForm(blankPass)
   }
-  const withdraw = (item) =>
-    run(() => api(`/api/membership-types/${item.id}`, { method: 'DELETE' }), 'Karnet wycofany.').then(load)
+  const withdraw = async (item) => {
+    const ok = await confirm({
+      title: 'Wycofać typ karnetu?',
+      message: `„${item.name}” zniknie z oferty i nie będzie można go kupić. Karnety już kupione pozostają ważne.`,
+      confirmLabel: 'Wycofaj karnet',
+    })
+    if (ok) run(() => api(`/api/membership-types/${item.id}`, { method: 'DELETE' }), 'Karnet wycofany.').then(load)
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[0.7fr_1.3fr]">

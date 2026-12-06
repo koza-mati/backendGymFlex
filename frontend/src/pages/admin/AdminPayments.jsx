@@ -1,19 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, json } from '../../api.js'
 import Panel from '../../components/Panel.jsx'
+import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import Status from '../../components/Status.jsx'
 import { money, PAYMENT_STATUS_OPTIONS } from '../../labels.js'
 
 export default function AdminPayments({ run }) {
   const [rows, setRows] = useState([])
+  const confirm = useConfirm()
   const load = useCallback(async () => setRows(await api('/api/payments')), [])
   useEffect(() => {
     run(load)
   }, [load])
-  const changeStatus = (payment, status) =>
-    run(() => api(`/api/payments/${payment.id}/status`, json('PATCH', { status })), 'Zmieniono status płatności.').then(
-      load,
-    )
+  const statusLabel = (status) => PAYMENT_STATUS_OPTIONS.find(([value]) => value === status)?.[1] ?? status
+  const changeStatus = async (payment, status) => {
+    const ok = await confirm({
+      title: 'Zmienić status płatności?',
+      message: `Płatność #${payment.id} (${money(payment.amount)}): ${statusLabel(payment.status)} → ${statusLabel(status)}. Karnet bez opłaconej płatności nie uprawnia do zapisów na zajęcia.`,
+      confirmLabel: 'Zmień status',
+    })
+    if (ok)
+      run(
+        () => api(`/api/payments/${payment.id}/status`, json('PATCH', { status })),
+        'Zmieniono status płatności.',
+      ).then(load)
+  }
 
   return (
     <Panel title="Płatności">
