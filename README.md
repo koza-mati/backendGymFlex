@@ -1,146 +1,138 @@
 # GymFlex
 
-GymFlex is a web system for small and medium fitness clubs: membership sales and group class reservations. It consists of a Spring Boot REST API with a PostgreSQL database and a React + Tailwind web application.
+System dla małego lub średniego klubu fitness: sprzedaż karnetów i zapisy na zajęcia grupowe. Backend to REST API w Spring Boot z bazą PostgreSQL, frontend to aplikacja w React + Tailwind, którą backend serwuje po buildzie.
 
-## Requirements
+## Czego potrzeba
 
-- Java 17 or newer (tested on 25)
-- PostgreSQL 15 or newer (tested on 18)
-- Node.js 20 or newer and npm – only needed to change the frontend
+- Java 17+ (sprawdzane na 25)
+- PostgreSQL 15+ (sprawdzane na 18)
+- Node.js 20+ z npm – tylko jeśli zmieniasz frontend albo puszczasz testy e2e
 
-Maven does not need to be installed; use the included wrapper (`./mvnw`, on Windows `mvnw.cmd`).
+Mavena nie trzeba instalować, w repo jest wrapper (`./mvnw`, na Windowsie `mvnw.cmd`).
 
-## Quick start (local)
+## Uruchomienie lokalne
 
-1. Create an empty database:
+1. Załóż pustą bazę:
    ```sh
    psql -U postgres -h localhost -c "CREATE DATABASE gymflex_db ENCODING 'UTF8' TEMPLATE template0;"
    ```
-   Alternatively run `docker compose up -d db`, which starts PostgreSQL with the database already created.
-2. Copy `src/main/resources/application-local.properties.example` to `src/main/resources/application-local.properties` (ignored by Git) and set your PostgreSQL password in `spring.datasource.password`.
-3. Start the backend with the `local` profile:
+   Można też odpalić `docker compose up -d db` – kontener ma już bazę `gymflex_db`.
+2. Skopiuj `src/main/resources/application-local.properties.example` do `application-local.properties` w tym samym katalogu i wpisz hasło do Postgresa w `spring.datasource.password`. Ten plik jest w `.gitignore`.
+3. Uruchom backend z profilem `local`:
    ```sh
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
    ```
-   In IntelliJ: run `BackendGymFlexApplication` with *Active profiles* set to `local`.
-4. Open:
-   - `http://localhost:8081` – web application (built bundle served by the backend),
-   - `http://localhost:8081/swagger-ui.html` – API documentation (Swagger / OpenAPI).
+   W IntelliJ: konfiguracja `BackendGymFlexApplication`, *Active profiles* = `local`.
+4. Aplikacja jest pod `http://localhost:8081`, dokumentacja API (Swagger) pod `http://localhost:8081/swagger-ui.html`.
 
-## Database
+## Baza danych
 
-The schema is created by **Flyway** migrations in `src/main/resources/db/migration`; Hibernate only validates the entities against it (`ddl-auto=validate`).
+Schemat zakłada Flyway z migracji w `src/main/resources/db/migration`. Hibernate niczego nie tworzy, tylko sprawdza encje ze schematem (`ddl-auto=validate`).
 
-| Migration | Contents |
+| Migracja | Co zawiera |
 | --- | --- |
-| `V1__create_tables.sql` | 7 tables with `NOT NULL`, `UNIQUE`, `CHECK`, foreign keys and audit fields (`created_at`, `updated_at`, `is_active`) |
-| `V2__create_view_and_procedure.sql` | `v_class_occupancy` view (occupancy report) and `cancel_class` procedure |
-| `V3__create_indexes.sql` | partial unique index `uq_reservation_active` and indexes for the most frequent queries |
-| `V4__create_triggers.sql` | append-only `audit_logs`, every membership has exactly one payment (deferred check) |
+| `V1__create_tables.sql` | 7 tabel z `NOT NULL`, `UNIQUE`, `CHECK`, kluczami obcymi i polami `created_at`, `updated_at`, `is_active` |
+| `V2__create_view_and_procedure.sql` | widok `v_class_occupancy` (raport obłożenia) i procedura `cancel_class` |
+| `V3__create_indexes.sql` | częściowy indeks unikalny `uq_reservation_active` i indeksy pod najczęstsze zapytania |
+| `V4__create_triggers.sql` | `audit_logs` tylko do dopisywania, każdy karnet ma dokładnie jedną płatność (sprawdzane na końcu transakcji) |
 
-### Demo data
+### Dane demo
 
-With the `local` profile Flyway also runs `src/main/resources/db/demo/R__demo_data.sql`. Dates are relative to the day the database was created. To refresh them, drop and recreate `gymflex_db` and restart the application.
+Przy profilu `local` Flyway wgrywa też `src/main/resources/db/demo/R__demo_data.sql`. Daty liczą się od momentu założenia bazy, więc po kilku dniach warto ją usunąć, założyć od nowa i zrestartować aplikację.
 
-| Account | Role | Password |
+| Konto | Rola | Hasło |
 | --- | --- | --- |
 | `admin@gymflex.local` | ADMIN | `Admin123!` |
 | `tomasz@gymflex.local`, `anna@gymflex.local` | TRAINER | `Trener123!` |
-| `kasia`, `piotr`, `ewa`, `marek`, `ola` `@gymflex.local` | CLIENT, valid membership | `Klient123!` |
-| `jan@gymflex.local` | CLIENT, membership expired | `Klient123!` |
+| `kasia`, `piotr`, `ewa`, `marek`, `ola` `@gymflex.local` | CLIENT z ważnym karnetem | `Klient123!` |
+| `jan@gymflex.local` | CLIENT z wygasłym karnetem | `Klient123!` |
 
-Prepared scenarios:
-- **Reservation (T1):** `ola` – last free spot on tomorrow's Joga; `piotr` – Pilates is full (409); `jan` – no active membership (409).
-- **Attendance (T4):** `tomasz` – "Spinning (trwa)" is in progress; `anna` – "Joga poranna" started 3 hours ago.
-- **Occupancy report:** classes at 100%, 80%, 16.7%, 10% and 0%.
-- **Most active clients:** 3 clients meet the criteria; `marek` has too few visits and `jan` has an expired membership.
+Przygotowane przypadki:
+- **Zapis (T1):** `ola` – ostatnie wolne miejsce na jutrzejszej Jodze; `piotr` – Pilates jest pełny (409); `jan` – brak ważnego karnetu (409).
+- **Obecność (T4):** `tomasz` – „Spinning (trwa)” właśnie się odbywa; `anna` – „Joga poranna” zaczęła się 3 godziny temu.
+- **Raport obłożenia:** zajęcia zapełnione w 100%, 80%, 16,7%, 10% i 0%.
+- **Najaktywniejsi klienci:** warunki spełnia 3 klientów; `marek` ma za mało wizyt, a `jan` nieważny karnet.
 
-## Configuration
+## Konfiguracja
 
-| Variable | Purpose |
+| Zmienna | Do czego |
 | --- | --- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | database connection (default `jdbc:postgresql://localhost:5432/gymflex_db`, user `postgres`) |
-| `JWT_SECRET` | JWT signing key, at least 32 bytes |
-| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | administrator created on startup if it does not exist |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP server for class cancellation e-mails (default `localhost:1025`) |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | połączenie z bazą (domyślnie `jdbc:postgresql://localhost:5432/gymflex_db`, użytkownik `postgres`) |
+| `JWT_SECRET` | klucz do podpisywania tokenów, min. 32 bajty |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | konto administratora zakładane przy starcie, jeśli jeszcze go nie ma |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | serwer SMTP do maili o odwołanych zajęciach (domyślnie `localhost:1025`) |
 
-The `local` profile provides development values for all of them in `application-local.properties`. In any shared environment set them as environment variables. Never commit real secrets.
+Profil `local` bierze wartości deweloperskie z `application-local.properties`. Poza własnym komputerem ustawiaj je przez zmienne środowiskowe. Prawdziwych haseł i kluczy nie commitujemy.
 
 ## API
 
-Authenticated requests use `Authorization: Bearer <JWT>` (obtained from `/api/auth/login` or `/api/auth/register`). Every authenticated response contains a refreshed token in the `X-Auth-Token` header, so the 60-minute expiry works as an idle timeout.
+Zalogowane żądania wysyłają nagłówek `Authorization: Bearer <token>`. Token zwracają `/api/auth/login` i `/api/auth/register`. Każda odpowiedź dla zalogowanego użytkownika ma w nagłówku `X-Auth-Token` nowy token, więc 60 minut liczy się od ostatniej aktywności, a nie od logowania.
 
-| Role | Endpoints |
+| Rola | Endpointy |
 | --- | --- |
-| Guest | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/classes`, `GET /api/membership-types` |
-| Client | `POST /api/memberships/purchase`, `GET /api/memberships/mine`, `POST /api/reservations`, `GET /api/reservations/mine`, `DELETE /api/reservations/{id}`, `GET /api/payments/mine` |
-| Trainer | `GET /api/classes/mine`, `GET /api/classes/{id}/participants`, `PUT /api/classes/{id}/reservations/{reservationId}/attendance` |
+| Gość | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/classes`, `GET /api/membership-types` |
+| Klient | `POST /api/memberships/purchase`, `GET /api/memberships/mine`, `POST /api/reservations`, `GET /api/reservations/mine`, `DELETE /api/reservations/{id}`, `GET /api/payments/mine` |
+| Trener | `GET /api/classes/mine`, `GET /api/classes/{id}/participants`, `PUT /api/classes/{id}/reservations/{reservationId}/attendance` |
 | Admin | `POST/PUT /api/classes`, `POST /api/classes/{id}/cancel`, `GET /api/classes/occupancy?sort=occupancy`, `GET /api/memberships?userId=`, `POST/PUT/DELETE /api/membership-types`, `POST /api/users`, `GET /api/users/admin`, `GET /api/users/trainers`, `DELETE /api/users/{id}`, `GET /api/users/report/most-active`, `GET /api/payments`, `PATCH /api/payments/{id}/status`, `GET /api/audit-logs` |
 
-Error responses have the form `{"message": "..."}`:
+Błędy wracają jako `{"message": "..."}`:
 
-| Status | Meaning |
+| Status | Kiedy |
 | --- | --- |
-| 400 | invalid request data (validation) |
-| 401 | missing or invalid token, wrong credentials |
-| 403 | the role does not allow the operation |
-| 404 | resource not found |
-| 409 | business rule violated (no free spots, no active membership, already booked, e-mail taken) |
+| 400 | niepoprawne dane w żądaniu |
+| 401 | brak tokenu, nieważny token albo złe dane logowania |
+| 403 | rola nie pozwala na tę operację |
+| 404 | nie ma takiego zasobu |
+| 409 | złamana reguła biznesowa (brak miejsc, brak karnetu, już zapisany, zajęty e-mail) |
 
-### Transactions
+### Transakcje
 
-| | Operation | Implementation |
+| | Operacja | Gdzie i jak |
 | --- | --- | --- |
-| T1 | Class reservation | `ReservationService.createReservation` – class row locked with `SELECT ... FOR UPDATE`, active paid membership, capacity check, audit log |
-| T2 | Membership purchase | `MembershipService.purchaseMembership` – start the day after the last paid membership ends, price at the time of purchase, simulated `PAID` payment, audit log |
-| T3 | Cancel reservation | `ReservationService.cancelReservation` – own `CONFIRMED` reservation, before the class starts |
-| T4 | Attendance | `FitnessClassService.markAttendance` – only the class trainer, after the class has started, `ATTENDED` / `NO_SHOW` |
-| – | Class cancellation | `FitnessClassService.cancelClass` → `cancel_class` procedure, e-mail to participants after commit |
+| T1 | Zapis na zajęcia | `ReservationService.createReservation` – blokada wiersza zajęć (`SELECT ... FOR UPDATE`), ważny i opłacony karnet, limit miejsc, wpis w dzienniku |
+| T2 | Zakup karnetu | `MembershipService.purchaseMembership` – start dzień po końcu ostatniego opłaconego karnetu, cena z chwili zakupu, płatność od razu `PAID` (symulacja), wpis w dzienniku |
+| T3 | Wypis z zajęć | `ReservationService.cancelReservation` – tylko własna rezerwacja `CONFIRMED` i tylko przed zajęciami |
+| T4 | Obecność | `FitnessClassService.markAttendance` – tylko trener prowadzący, dopiero po rozpoczęciu zajęć, `ATTENDED` albo `NO_SHOW` |
+| – | Odwołanie zajęć | `FitnessClassService.cancelClass` → procedura `cancel_class`, maile do uczestników po commicie transakcji |
 
-## Tests
+## Testy
 
 ```sh
 ./mvnw test
 ```
 
-Unit tests (JUnit 5 + Mockito) cover the business rules of T1, T2 and T4 and do not need a database.
+Testy jednostkowe (JUnit 5 + Mockito) sprawdzają reguły biznesowe T1, T2 i T4 oraz walidację. Baza nie jest do nich potrzebna.
 
-### End-to-end tests
+### Testy e2e
 
-Playwright tests in `e2e/` click through the app on the demo data: login of every role, membership purchase, reservation, full class, cancellation, attendance, cancelling a class and the admin report. They change data, so run them on a **separate database** and a second app instance (port 8082), not on `gymflex_db`.
+Testy Playwright w `e2e/` przeklikują aplikację na danych demo: logowanie każdej roli, zakup karnetu, zapis, pełne zajęcia, wypis, obecność, odwołanie zajęć i raport admina. Zmieniają dane, dlatego puszczamy je na **osobnej bazie** i drugiej instancji aplikacji (port 8082), nigdy na `gymflex_db`.
 
-1. Build the frontend so the app serves the current UI: `cd frontend && npm run build`.
-2. Create an empty database (drop it first if it exists, so the demo dates are fresh):
-
+1. Zbuduj frontend, żeby backend serwował aktualną wersję: `cd frontend && npm run build`.
+2. Załóż bazę od zera (stara jest usuwana, żeby daty demo były świeże):
    ```sh
    psql -U postgres -c "DROP DATABASE IF EXISTS gymflex_e2e" -c "CREATE DATABASE gymflex_e2e"
    ```
-
-3. Start the app on that database with the `local` profile (Flyway loads the demo data):
-
+3. Uruchom aplikację na tej bazie z profilem `local` (Flyway wgra dane demo):
    ```powershell
    $env:DB_URL = "jdbc:postgresql://localhost:5432/gymflex_e2e"
    .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--server.port=8082"
    ```
-
-4. In another terminal:
-
+4. W drugim terminalu:
    ```sh
    cd e2e
    npm install
-   npx playwright install chromium   # once
-   npm test                          # HTML report: npm run report
+   npx playwright install chromium   # tylko za pierwszym razem
+   npm test                          # raport HTML: npm run report
    ```
 
-`E2E_BASE_URL` changes the address (default `http://localhost:8082`; e.g. `http://localhost:5173` for the Vite dev server). `E2E_CHROMIUM_PATH` points to an already installed Chromium instead of the one from `playwright install`. Before running the tests again, recreate `gymflex_e2e` and restart the app.
+Adres zmienisz przez `E2E_BASE_URL` (domyślnie `http://localhost:8082`, dla serwera Vite `http://localhost:5173`). `E2E_CHROMIUM_PATH` pozwala użyć już zainstalowanego Chromium zamiast tego z `playwright install`. Przed kolejnym przebiegiem trzeba znowu założyć `gymflex_e2e` i zrestartować aplikację.
 
 ## Frontend
 
 ```sh
 cd frontend
 npm install
-npm run dev      # http://localhost:5173, /api is proxied to http://localhost:8081
-npm run build    # writes the bundle to src/main/resources/static
+npm run dev      # http://localhost:5173, /api i Swagger idą przez proxy na http://localhost:8081
+npm run build    # build do src/main/resources/static (stare pliki są usuwane)
+npm run format   # Prettier
 ```
-
-After `npm run build`, delete files in `src/main/resources/static/assets` that `index.html` no longer references.
