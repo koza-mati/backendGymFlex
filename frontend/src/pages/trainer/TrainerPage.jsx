@@ -34,7 +34,10 @@ export default function TrainerPage({ run }) {
                 <div>
                   <b>{item.title}</b>
                   <p className="muted">
-                    {fmtDate(item.startTime)} · {item.maxCapacity} miejsc
+                    {fmtDate(item.startTime)} ·{' '}
+                    {new Date(item.startTime) > new Date()
+                      ? `zapisanych ${item.booked}/${item.maxCapacity}`
+                      : `${item.maxCapacity} miejsc`}
                   </p>
                 </div>
                 <button className="button-outline !px-3 !py-2" onClick={() => showParticipants(item.id)}>

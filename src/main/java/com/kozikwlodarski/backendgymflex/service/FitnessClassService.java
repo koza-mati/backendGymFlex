@@ -11,6 +11,8 @@ import com.kozikwlodarski.backendgymflex.dto.response.ClassOccupancyResponseDto;
 import com.kozikwlodarski.backendgymflex.entity.FitnessClassEntity;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import com.kozikwlodarski.backendgymflex.repository.UserRepository;
 import com.kozikwlodarski.backendgymflex.dto.request.FitnessClassRequestDto;
 import com.kozikwlodarski.backendgymflex.dto.response.FitnessClassResponseDto;
@@ -38,14 +40,12 @@ public class FitnessClassService {
 
     @Transactional(readOnly = true)
     public List<FitnessClassResponseDto> getSchedule() {
-        return fitnessClassRepository.findAllByIsActiveTrueAndStartTimeAfterOrderByStartTimeAsc(LocalDateTime.now())
-                .stream().map(this::toScheduleResponse).toList();
+        return toScheduleResponses(fitnessClassRepository.findAllByIsActiveTrueAndStartTimeAfterOrderByStartTimeAsc(LocalDateTime.now()));
     }
 
     @Transactional(readOnly = true)
     public List<FitnessClassResponseDto> getTrainerSchedule(String email) {
-        return fitnessClassRepository.findAllByTrainerEmailAndIsActiveTrueOrderByStartTimeAsc(email)
-                .stream().map(this::toScheduleResponse).toList();
+        return toScheduleResponses(fitnessClassRepository.findAllByTrainerEmailAndIsActiveTrueOrderByStartTimeAsc(email));
     }
 
     @Transactional
@@ -71,7 +71,7 @@ public class FitnessClassService {
         entity.setStartTime(request.getStartTime());
         entity.setEndTime(request.getEndTime());
         entity.setTrainer(trainer);
-        return toScheduleResponse(fitnessClassRepository.save(entity));
+        return toScheduleResponse(fitnessClassRepository.save(entity), 0);
     }
 
     @Transactional
@@ -85,7 +85,8 @@ public class FitnessClassService {
         FitnessClassEntity entity = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono aktywnych zajęć."));
-        if (request.getMaxCapacity() < reservationRepository.countByFitnessClassIdAndStatus(classId, "CONFIRMED")) {
+        int booked = reservationRepository.countByFitnessClassIdAndStatus(classId, "CONFIRMED");
+        if (request.getMaxCapacity() < booked) {
             throw new IllegalStateException("Limit miejsc nie może być mniejszy niż liczba aktualnych rezerwacji.");
         }
         entity.setTitle(request.getTitle());
@@ -97,7 +98,7 @@ public class FitnessClassService {
                     .filter(user -> "TRAINER".equals(user.getRole()) && user.isActive())
                     .orElseThrow(() -> new IllegalArgumentException("Wybrane konto nie jest aktywnym trenerem.")));
         }
-        return toScheduleResponse(entity);
+        return toScheduleResponse(entity, booked);
     }
 
     @Transactional
@@ -127,13 +128,26 @@ public class FitnessClassService {
         auditLogRepository.save(auditLog);
     }
 
-    private FitnessClassResponseDto toScheduleResponse(FitnessClassEntity entity) {
+    private List<FitnessClassResponseDto> toScheduleResponses(List<FitnessClassEntity> classes) {
+        if (classes.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> booked = reservationRepository
+                .countConfirmedByClassIds(classes.stream().map(FitnessClassEntity::getId).toList()).stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+        return classes.stream()
+                .map(entity -> toScheduleResponse(entity, booked.getOrDefault(entity.getId(), 0L).intValue()))
+                .toList();
+    }
+
+    private FitnessClassResponseDto toScheduleResponse(FitnessClassEntity entity, int booked) {
         FitnessClassResponseDto dto = new FitnessClassResponseDto();
         dto.setId(entity.getId());
         dto.setTitle(entity.getTitle());
         dto.setTrainer(entity.getTrainer().getFirstName() + " " + entity.getTrainer().getLastName());
         dto.setTrainerId(entity.getTrainer().getId());
         dto.setMaxCapacity(entity.getMaxCapacity());
+        dto.setBooked(booked);
         dto.setStartTime(entity.getStartTime());
         dto.setEndTime(entity.getEndTime());
         dto.setActive(entity.isActive());
@@ -152,6 +166,7 @@ public class FitnessClassService {
         return reservationRepository.findByFitnessClassIdAndStatusNotOrderByUsersLastNameAscUsersFirstNameAsc(classId, "CANCELLED").stream().map(reservation -> {
             ReservationResponseDto dto = new ReservationResponseDto();
             dto.setReservationId(reservation.getId());
+            dto.setFitnessClassId(fitnessClass.getId());
             dto.setUserId(reservation.getUsers().getId());
             dto.setUserFullName(reservation.getUsers().getFirstName() + " " + reservation.getUsers().getLastName());
             dto.setClassName(fitnessClass.getTitle());

@@ -10,6 +10,7 @@ public class FitnessClassResponseDto {
     private String trainer;
     private Long trainerId;
     private Integer maxCapacity;
+    private int booked;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private boolean active;

@@ -10,22 +10,30 @@ export default function SchedulePage({ user, run, onAuth }) {
   const [types, setTypes] = useState([])
   const [paymentMethod, setPaymentMethod] = useState('CARD')
   const [buyingId, setBuyingId] = useState(null)
+  const [myClassIds, setMyClassIds] = useState(new Set())
+  const isClient = user?.role === 'CLIENT'
   const load = useCallback(async () => {
-    const [classRows, typeRows] = await Promise.all([api('/api/classes'), api('/api/membership-types')])
+    const [classRows, typeRows, reservations] = await Promise.all([
+      api('/api/classes'),
+      api('/api/membership-types'),
+      isClient ? api('/api/reservations/mine') : [],
+    ])
     setClasses(classRows)
     setTypes(typeRows)
-  }, [])
+    setMyClassIds(new Set(reservations.filter((r) => r.status === 'CONFIRMED').map((r) => r.fitnessClassId)))
+  }, [isClient])
   useEffect(() => {
     run(load)
   }, [load])
-  const reserve = (classId) =>
-    run(async () => {
-      if (!user) {
-        onAuth()
-        return null
-      }
-      return api('/api/reservations', json('POST', { fitnessClassId: classId }))
-    }, 'Zapisano na zajęcia.')
+  const reserve = async (classId) => {
+    const reservation = await run(
+      () => api('/api/reservations', json('POST', { fitnessClassId: classId })),
+      'Zapisano na zajęcia.',
+    )
+    // refresh free spots also after a failure (e.g. someone took the last spot in the meantime)
+    await load().catch(() => {})
+    return reservation
+  }
   // only one purchase at a time: all "buy" buttons stay disabled until the request finishes
   const buy = async (typeId) => {
     if (buyingId !== null) return
@@ -85,10 +93,14 @@ export default function SchedulePage({ user, run, onAuth }) {
               <h3 className="mt-5 text-xl font-extrabold">{item.title}</h3>
               <p className="mt-1 text-sm text-slate-500">z {item.trainer}</p>
               <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                <span className="text-sm text-slate-500">
-                  Limit <b className="text-ink">{item.maxCapacity}</b> osób
-                </span>
-                {user?.role === 'CLIENT' ? (
+                <FreeSpots item={item} />
+                {isClient && myClassIds.has(item.id) ? (
+                  <span className="status status-green">Jesteś zapisany</span>
+                ) : isClient && item.booked >= item.maxCapacity ? (
+                  <button className="button-dark !px-4 !py-2" disabled>
+                    Brak miejsc
+                  </button>
+                ) : isClient ? (
                   <AsyncButton
                     className="button-dark !px-4 !py-2"
                     onClick={() => reserve(item.id)}
@@ -162,5 +174,18 @@ export default function SchedulePage({ user, run, onAuth }) {
         </div>
       </section>
     </>
+  )
+}
+
+function FreeSpots({ item }) {
+  const free = Math.max(item.maxCapacity - item.booked, 0)
+  if (!free) return <span className="text-sm font-semibold text-rose-600">Brak wolnych miejsc</span>
+  return (
+    <span className="text-sm text-slate-500">
+      Wolne{' '}
+      <b className="text-ink">
+        {free}/{item.maxCapacity}
+      </b>
+    </span>
   )
 }

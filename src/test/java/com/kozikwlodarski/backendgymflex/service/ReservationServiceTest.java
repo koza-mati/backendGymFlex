@@ -97,6 +97,7 @@ class ReservationServiceTest {
         ReservationResponseDto response = reservationService.createReservation(request, EMAIL);
 
         assertThat(response.getReservationId()).isEqualTo(99L);
+        assertThat(response.getFitnessClassId()).isEqualTo(10L);
         assertThat(response.getStatus()).isEqualTo("CONFIRMED");
         ArgumentCaptor<AuditLogEntity> audit = ArgumentCaptor.forClass(AuditLogEntity.class);
         verify(auditLogRepository).save(audit.capture());

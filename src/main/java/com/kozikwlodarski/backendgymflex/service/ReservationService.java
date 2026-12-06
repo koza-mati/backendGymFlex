@@ -52,6 +52,7 @@ public class ReservationService {
     private ReservationResponseDto toResponse(ReservationEntity reservation) {
         ReservationResponseDto response = new ReservationResponseDto();
         response.setReservationId(reservation.getId());
+        response.setFitnessClassId(reservation.getFitnessClass().getId());
         response.setUserId(reservation.getUsers().getId());
         response.setUserFullName(reservation.getUsers().getFirstName() + " " + reservation.getUsers().getLastName());
         response.setClassName(reservation.getFitnessClass().getTitle());
@@ -124,6 +125,7 @@ public class ReservationService {
         // 7. Budowanie bezpiecznego obiektu odpowiedzi
         ReservationResponseDto response = new ReservationResponseDto();
         response.setReservationId(savedReservation.getId());
+        response.setFitnessClassId(fitnessClass.getId());
         response.setUserId(user.getId());
         response.setUserFullName(user.getFirstName() + " " + user.getLastName());
         response.setClassName(fitnessClass.getTitle());

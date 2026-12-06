@@ -133,7 +133,7 @@ export default function AdminClasses({ run }) {
             <div>
               <b>{item.title}</b>
               <p className="muted">
-                {fmtDate(item.startTime)} · {item.trainer}
+                {fmtDate(item.startTime)} · {item.trainer} · zapisanych {item.booked}/{item.maxCapacity}
               </p>
             </div>
             <div className="flex gap-2">

@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 @Data
 public class ReservationResponseDto {
     private Long reservationId;
+    private Long fitnessClassId;
     private Long userId;
     private String userFullName;
     private String trainerFullName;
