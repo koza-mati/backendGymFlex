@@ -14,6 +14,10 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [view, setView] = useState('schedule')
   const [authMode, setAuthMode] = useState('login')
+  const openLogin = () => {
+    setAuthMode('login')
+    setView('auth')
+  }
   const [loading, setLoading] = useState(Boolean(getToken()))
   const { toasts, notify, dismiss } = useToasts()
 
@@ -71,13 +75,13 @@ export default function App() {
   if (loading) return <div className="grid min-h-screen place-items-center bg-paper text-ink">Ładowanie GymFlex…</div>
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader user={user} view={view} onNavigate={setView} onSignIn={() => setView('auth')} onSignOut={signOut} />
+      <SiteHeader user={user} view={view} onNavigate={setView} onSignIn={openLogin} onSignOut={signOut} />
       <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
         {view === 'auth' && <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />}
-        {view === 'schedule' && <SchedulePage user={user} run={run} onAuth={() => setView('auth')} />}
+        {view === 'schedule' && <SchedulePage user={user} run={run} onAuth={openLogin} />}
         {view === 'account' && user?.role === 'CLIENT' && <ClientAccountPage run={run} />}
         {view === 'trainer' && user?.role === 'TRAINER' && <TrainerPage run={run} />}
-        {view === 'admin' && user?.role === 'ADMIN' && <AdminPage run={run} />}
+        {view === 'admin' && user?.role === 'ADMIN' && <AdminPage user={user} run={run} />}
         {view !== 'auth' && view !== 'schedule' && !user && (
           <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />
         )}
@@ -86,12 +90,7 @@ export default function App() {
       <footer className="border-t border-black/5 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:justify-between lg:px-8">
           <span>© GymFlex · Dbaj o formę, po swojemu.</span>
-          <a
-            href="http://localhost:8081/swagger-ui.html"
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold text-slate-700"
-          >
+          <a href="/swagger-ui.html" target="_blank" rel="noreferrer" className="font-semibold text-slate-700">
             Dokumentacja API
           </a>
         </div>

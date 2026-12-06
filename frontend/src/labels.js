@@ -21,6 +21,14 @@ export const PAYMENT_STATUS_OPTIONS = [
   ['REFUNDED', 'Zwrócona'],
 ]
 
+// Allowed payment status changes, mirrored from PaymentService on the backend.
+export const PAYMENT_TRANSITIONS = {
+  PENDING: ['PAID', 'FAILED'],
+  FAILED: ['PAID'],
+  PAID: ['REFUNDED'],
+  REFUNDED: [],
+}
+
 export const STAFF_ROLE_OPTIONS = [
   ['TRAINER', 'Trener'],
   ['ADMIN', 'Administrator'],

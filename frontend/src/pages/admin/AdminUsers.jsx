@@ -7,24 +7,30 @@ import Panel from '../../components/Panel.jsx'
 import { useConfirm } from '../../components/ConfirmDialog.jsx'
 import { roleLabel, STAFF_ROLE_OPTIONS } from '../../labels.js'
 
-export default function AdminUsers({ run }) {
+export default function AdminUsers({ currentUserId, run }) {
+  const [users, setUsers] = useState([])
+  const load = useCallback(async () => setUsers(await api('/api/users/admin')), [])
+  useEffect(() => {
+    run(load)
+  }, [load])
   return (
     <>
-      <AdminUserForm run={run} />
-      <AdminUserList run={run} />
+      <AdminUserForm run={run} onCreated={() => load().catch(() => {})} />
+      <AdminUserList users={users} currentUserId={currentUserId} run={run} onChanged={load} />
     </>
   )
 }
 
 const blankUser = { firstName: '', lastName: '', email: '', password: '', role: 'TRAINER' }
 
-function AdminUserForm({ run }) {
+function AdminUserForm({ run, onCreated }) {
   const [form, setForm] = useState(blankUser)
   const [saving, wrap] = usePending()
   const create = wrap(async () => {
     await run(async () => {
       await api('/api/users', json('POST', form))
       setForm(blankUser)
+      onCreated()
     }, 'Utworzono konto.')
   })
   return (
@@ -74,20 +80,15 @@ function AdminUserForm({ run }) {
   )
 }
 
-function AdminUserList({ run }) {
-  const [users, setUsers] = useState([])
+function AdminUserList({ users, currentUserId, run, onChanged }) {
   const confirm = useConfirm()
-  const load = useCallback(async () => setUsers(await api('/api/users/admin')), [])
-  useEffect(() => {
-    run(load)
-  }, [load])
   const deactivate = async (user) => {
     const ok = await confirm({
       title: 'Dezaktywować konto?',
       message: `Logowanie na konto ${user.firstName} ${user.lastName} (${user.email}) zostanie zablokowane. Dane i historia konta zostaną zachowane.`,
       confirmLabel: 'Dezaktywuj konto',
     })
-    if (ok) await run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(load)
+    if (ok) await run(() => api(`/api/users/${user.id}`, { method: 'DELETE' }), 'Konto dezaktywowano.').then(onChanged)
   }
 
   return (
@@ -102,10 +103,14 @@ function AdminUserList({ run }) {
               {user.email} · {roleLabel(user.role)} · {user.active ? 'Aktywne' : 'Nieaktywne'}
             </p>
           </div>
-          {user.active && (
-            <AsyncButton className="button-quiet text-rose-600" onClick={() => deactivate(user)}>
-              Dezaktywuj
-            </AsyncButton>
+          {user.id === currentUserId ? (
+            <span className="muted">To Twoje konto</span>
+          ) : (
+            user.active && (
+              <AsyncButton className="button-quiet text-rose-600" onClick={() => deactivate(user)}>
+                Dezaktywuj
+              </AsyncButton>
+            )
           )}
         </div>
       ))}

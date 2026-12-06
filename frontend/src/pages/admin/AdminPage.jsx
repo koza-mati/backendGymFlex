@@ -9,7 +9,7 @@ import AdminPasses from './AdminPasses.jsx'
 import AdminPayments from './AdminPayments.jsx'
 import AdminUsers from './AdminUsers.jsx'
 
-export default function AdminPage({ run }) {
+export default function AdminPage({ user, run }) {
   const [tab, setTab] = useState('overview')
   return (
     <>
@@ -25,7 +25,7 @@ export default function AdminPage({ run }) {
       {tab === 'classes' && <AdminClasses run={run} />}
       {tab === 'passes' && <AdminPasses run={run} />}
       {tab === 'memberships' && <AdminMemberships run={run} />}
-      {tab === 'users' && <AdminUsers run={run} />}
+      {tab === 'users' && <AdminUsers currentUserId={user?.id} run={run} />}
       {tab === 'payments' && <AdminPayments run={run} />}
       {tab === 'logs' && <AdminLogs run={run} />}
     </>

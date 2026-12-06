@@ -45,12 +45,6 @@ public class FitnessClassController {
         return ResponseEntity.ok(fitnessClassService.updateClass(classId, request, principal.getName()));
     }
 
-    @DeleteMapping("/{classId}")
-    public ResponseEntity<Void> deleteClass(@PathVariable Long classId, java.security.Principal principal) {
-        fitnessClassService.cancelClass(classId, principal.getName());
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping("/{classId}/participants")
     public ResponseEntity<List<ReservationResponseDto>> getParticipants(@PathVariable Long classId,
                                                                          java.security.Principal principal) {
@@ -71,17 +65,17 @@ public class FitnessClassController {
     }
 
     /**
-     * Odwoływanie zajęć grupowych.
-     * Wywołuje zdefiniowaną w systemie bazodanowym procedurę PL/pgSQL 'cancel_class'.
-     * Zgodnie ze specyfikacją, wycofuje wszystkie rezerwacje z odwołanych zajęć i wykonuje wpis audytowy.
+     * Odwołuje zajęcia (tylko administrator).
+     * Wywołuje procedurę PL/pgSQL {@code cancel_class}: soft delete zajęć, anulowanie potwierdzonych
+     * rezerwacji i wpis CLASS_CANCELLED w dzienniku. Zapisani klienci dostają powiadomienie e-mail.
      *
-     * @param classId identyfikator odwoływanych zajęć przekazany w ścieżce (URL)
-     * @param adminId identyfikator administratora przekazany jako parametr (Query Param)
-     * @return 200 OK po poprawnym wykonaniu procedury
+     * @param classId   identyfikator odwoływanych zajęć
+     * @param principal zalogowany administrator (z tokenu JWT)
+     * @return 204 No Content po odwołaniu zajęć
      */
     @PostMapping("/{classId}/cancel")
     public ResponseEntity<Void> cancelClass(@PathVariable Long classId, java.security.Principal principal) {
         fitnessClassService.cancelClass(classId, principal.getName());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

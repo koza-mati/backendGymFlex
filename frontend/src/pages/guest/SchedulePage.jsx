@@ -76,9 +76,6 @@ export default function SchedulePage({ user, run, onAuth }) {
             <span>GYMFLEX · EST. 2026</span>
           </div>
         </div>
-        <div className="hero-number">
-          01<span> / 04</span>
-        </div>
       </section>
 
       <section id="classes" className="mt-14">

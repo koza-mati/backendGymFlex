@@ -264,16 +264,6 @@ button[aria-busy='true'] {
   text-align: center;
   letter-spacing: -0.06em;
 }
-.hero-number {
-  position: absolute;
-  bottom: 1.5rem;
-  right: 2rem;
-  color: #c9f269;
-  font-weight: 900;
-}
-.hero-number span {
-  color: #ffffff55;
-}
 .eyebrow {
   font-size: 0.68rem;
   font-weight: 850;

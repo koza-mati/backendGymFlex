@@ -66,7 +66,7 @@ export default function AdminClasses({ run }) {
       message: `Zajęcia „${item.title}” (${fmtDate(item.startTime)}) zostaną odwołane, wszystkie rezerwacje anulowane, a zapisani klienci dostaną e-mail. Tej operacji nie można cofnąć.`,
       confirmLabel: 'Odwołaj zajęcia',
     })
-    if (ok) await run(() => api(`/api/classes/${item.id}`, { method: 'DELETE' }), 'Zajęcia odwołane.').then(load)
+    if (ok) await run(() => api(`/api/classes/${item.id}/cancel`, { method: 'POST' }), 'Zajęcia odwołane.').then(load)
   }
 
   return (

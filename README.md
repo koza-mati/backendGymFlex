@@ -75,7 +75,7 @@ Authenticated requests use `Authorization: Bearer <JWT>` (obtained from `/api/au
 | Guest | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/classes`, `GET /api/membership-types` |
 | Client | `POST /api/memberships/purchase`, `GET /api/memberships/mine`, `POST /api/reservations`, `GET /api/reservations/mine`, `DELETE /api/reservations/{id}`, `GET /api/payments/mine` |
 | Trainer | `GET /api/classes/mine`, `GET /api/classes/{id}/participants`, `PUT /api/classes/{id}/reservations/{reservationId}/attendance` |
-| Admin | `POST/PUT/DELETE /api/classes`, `POST /api/classes/{id}/cancel`, `GET /api/classes/occupancy?sort=occupancy`, `GET /api/memberships?userId=`, `POST/PUT/DELETE /api/membership-types`, `POST /api/users`, `GET /api/users/admin`, `GET /api/users/trainers`, `DELETE /api/users/{id}`, `GET /api/users/report/most-active`, `GET /api/payments`, `PATCH /api/payments/{id}/status`, `GET /api/audit-logs` |
+| Admin | `POST/PUT /api/classes`, `POST /api/classes/{id}/cancel`, `GET /api/classes/occupancy?sort=occupancy`, `GET /api/memberships?userId=`, `POST/PUT/DELETE /api/membership-types`, `POST /api/users`, `GET /api/users/admin`, `GET /api/users/trainers`, `DELETE /api/users/{id}`, `GET /api/users/report/most-active`, `GET /api/payments`, `PATCH /api/payments/{id}/status`, `GET /api/audit-logs` |
 
 Error responses have the form `{"message": "..."}`:
 

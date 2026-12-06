@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.ico", "/favicon.svg").permitAll()
                         // Spring przekazuje bledy (403, 404, 500) do /error - bez tego kazdy blad wygladalby jak 401
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
@@ -51,10 +51,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/classes").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/classes/*/reservations/*/attendance").hasRole("TRAINER")
                         .requestMatchers(HttpMethod.PUT, "/api/classes/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/classes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/membership-types/**").permitAll()
                         .requestMatchers("/api/membership-types/**").hasRole("ADMIN")
-                        .requestMatchers("/api/classes/*/cancel").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/classes/*/cancel").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/users/trainers").hasRole("ADMIN")

@@ -23,38 +23,47 @@ export default function TrainerPage({ run }) {
   // Refresh after marking without going through run(), so the confirmation message stays visible.
   const refreshParticipants = (id) => fetchParticipants(id).catch(() => {})
 
+  const now = new Date()
+  const upcoming = classes.filter((item) => new Date(item.endTime) > now)
+  const past = classes.filter((item) => new Date(item.endTime) <= now).reverse()
+  const renderClass = (item) => (
+    <div className="border-b border-slate-100 py-4 last:border-0" key={item.id}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <b>{item.title}</b>
+          <p className="muted">
+            {fmtDate(item.startTime)} ·{' '}
+            {new Date(item.startTime) > new Date()
+              ? `zapisanych ${item.booked}/${item.maxCapacity}`
+              : `${item.maxCapacity} miejsc`}
+          </p>
+        </div>
+        <button className="button-outline !px-3 !py-2" onClick={() => showParticipants(item.id)}>
+          Uczestnicy
+        </button>
+      </div>
+      {participants[item.id] && (
+        <Participants
+          item={item}
+          people={participants[item.id]}
+          run={run}
+          onMarked={() => refreshParticipants(item.id)}
+        />
+      )}
+    </div>
+  )
+
   return (
     <>
       <SectionTitle kicker="STREFA TRENERA" title="Twoje zajęcia" />
-      <div className="mt-8">
-        <Panel title="Twój grafik">
-          {classes.map((item) => (
-            <div className="border-b border-slate-100 py-4 last:border-0" key={item.id}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <b>{item.title}</b>
-                  <p className="muted">
-                    {fmtDate(item.startTime)} ·{' '}
-                    {new Date(item.startTime) > new Date()
-                      ? `zapisanych ${item.booked}/${item.maxCapacity}`
-                      : `${item.maxCapacity} miejsc`}
-                  </p>
-                </div>
-                <button className="button-outline !px-3 !py-2" onClick={() => showParticipants(item.id)}>
-                  Uczestnicy
-                </button>
-              </div>
-              {participants[item.id] && (
-                <Participants
-                  item={item}
-                  people={participants[item.id]}
-                  run={run}
-                  onMarked={() => refreshParticipants(item.id)}
-                />
-              )}
-            </div>
-          ))}
-          {!classes.length && <Empty text="Nie masz jeszcze zajęć w grafiku." />}
+      <div className="mt-8 grid gap-6">
+        <Panel title="Nadchodzące zajęcia">
+          {upcoming.map(renderClass)}
+          {!upcoming.length && <Empty text="Nie masz nadchodzących zajęć." />}
+        </Panel>
+        <Panel title="Minione zajęcia">
+          {past.map(renderClass)}
+          {!past.length && <Empty text="Brak minionych zajęć." />}
         </Panel>
       </div>
     </>

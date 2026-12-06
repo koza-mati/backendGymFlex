@@ -13,12 +13,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PaymentService {
+
+    // Dozwolone zmiany statusu płatności (zwrot tylko z PAID, zwrócona płatność jest stanem końcowym)
+    private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
+            "PENDING", Set.of("PAID", "FAILED"),
+            "FAILED", Set.of("PAID"),
+            "PAID", Set.of("REFUNDED"),
+            "REFUNDED", Set.of());
 
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
@@ -49,6 +58,9 @@ public class PaymentService {
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono płatności o ID: " + id));
         if ("REFUNDED".equals(status) && !"PAID".equals(payment.getStatus())) {
             throw new IllegalStateException("Zwrot dotyczy wyłącznie opłaconej płatności.");
+        }
+        if (!ALLOWED_TRANSITIONS.getOrDefault(payment.getStatus(), Set.of()).contains(status)) {
+            throw new IllegalStateException("Niedozwolona zmiana statusu płatności.");
         }
         payment.setStatus(status);
         payment.setPaidAt("PAID".equals(status) ? LocalDateTime.now() : null);
