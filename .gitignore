@@ -3,8 +3,6 @@ HELP.md
 !**/src/main/**/target/
 !**/src/test/**/target/
 .gitattributes
-src/main/resources/application.properties
-src/test
 
 ### STS ###
 .apt_generated
