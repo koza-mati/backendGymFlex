@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, getToken, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE, setToken } from './api.js'
+import SiteHeader from './components/SiteHeader.jsx'
 import Toasts, { useToasts } from './components/Toasts.jsx'
 import AdminPage from './pages/admin/AdminPage.jsx'
 import ClientAccountPage from './pages/client/ClientAccountPage.jsx'
@@ -70,53 +71,7 @@ export default function App() {
   if (loading) return <div className="grid min-h-screen place-items-center bg-paper text-ink">Ładowanie GymFlex…</div>
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <header className="border-b border-black/5 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          <button onClick={() => setView('schedule')} className="flex items-center gap-3 text-left">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black">G</span>
-            <span>
-              <span className="block text-lg font-black tracking-tight">GymFlex</span>
-              <span className="text-xs text-slate-500">KLUB W TWOIM RYTMIE</span>
-            </span>
-          </button>
-          <nav className="hidden items-center gap-6 md:flex">
-            <button className="nav-link" onClick={() => setView('schedule')}>
-              Grafik
-            </button>
-            {user?.role === 'CLIENT' && (
-              <button className="nav-link" onClick={() => setView('account')}>
-                Moje konto
-              </button>
-            )}
-            {user?.role === 'TRAINER' && (
-              <button className="nav-link" onClick={() => setView('trainer')}>
-                Panel trenera
-              </button>
-            )}
-            {user?.role === 'ADMIN' && (
-              <button className="nav-link" onClick={() => setView('admin')}>
-                Panel admina
-              </button>
-            )}
-          </nav>
-          <div className="flex items-center gap-3">
-            {user ? (
-              <>
-                <span className="hidden text-sm text-slate-600 sm:block">
-                  {user.firstName} {user.lastName}
-                </span>
-                <button className="button-dark !px-4 !py-2" onClick={signOut}>
-                  Wyloguj
-                </button>
-              </>
-            ) : (
-              <button className="button-dark !px-4 !py-2" onClick={() => setView('auth')}>
-                Zaloguj
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteHeader user={user} view={view} onNavigate={setView} onSignIn={() => setView('auth')} onSignOut={signOut} />
       <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
         {view === 'auth' && <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />}
         {view === 'schedule' && <SchedulePage user={user} run={run} onAuth={() => setView('auth')} />}
