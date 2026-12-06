@@ -6,9 +6,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -25,6 +27,11 @@ public class ApiExceptionHandler {
                 .map(error -> error.getDefaultMessage())
                 .findFirst().orElse("Nieprawidłowe dane żądania.");
         return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, String>> handleMalformedRequest(Exception exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Nieprawidłowy format danych żądania."));
     }
 
     @ExceptionHandler(NotFoundException.class)
