@@ -43,6 +43,10 @@ public class MembershipService {
     }
 
     private MembershipResponseDto toResponse(MembershipEntity membership) {
+        return toResponse(membership, paymentRepository.findByMembershipEntityId(membership.getId()).orElse(null));
+    }
+
+    private MembershipResponseDto toResponse(MembershipEntity membership, PaymentsEntity payment) {
         MembershipResponseDto response = new MembershipResponseDto();
         response.setMembershipId(membership.getId());
         response.setUserId(membership.getUsers().getId());
@@ -52,11 +56,11 @@ public class MembershipService {
         response.setStartDate(membership.getStartDate());
         response.setEndDate(membership.getEndDate());
         response.setActive(membership.isActive());
-        paymentRepository.findByMembershipEntityId(membership.getId()).ifPresent(payment -> {
+        if (payment != null) {
             response.setPricePaid(payment.getAmount());
             response.setPaymentMethod(payment.getMethod());
             response.setPaymentStatus(payment.getStatus());
-        });
+        }
         return response;
     }
 
@@ -124,15 +128,6 @@ public class MembershipService {
         auditLogRepository.save(auditLog);
 
         // 6. Mapowanie odpowiedzi
-        MembershipResponseDto response = new MembershipResponseDto();
-        response.setMembershipId(savedMembership.getId());
-        response.setMembershipTypeName(type.getName());
-        response.setStartDate(savedMembership.getStartDate());
-        response.setEndDate(savedMembership.getEndDate());
-        response.setPricePaid(type.getPrice());
-        response.setPaymentStatus("PAID");
-        response.setActive(savedMembership.isActive());
-
-        return response;
+        return toResponse(savedMembership, payment);
     }
 }

@@ -88,6 +88,10 @@ class MembershipServiceTest {
 
         assertThat(response.getStartDate()).isEqualTo(LocalDate.now());
         assertThat(response.getEndDate()).isEqualTo(LocalDate.now().plusDays(29));
+        assertThat(response.getClientEmail()).isEqualTo(EMAIL);
+        assertThat(response.getPricePaid()).isEqualByComparingTo("149.00");
+        assertThat(response.getPaymentMethod()).isEqualTo("CARD");
+        assertThat(response.getPaymentStatus()).isEqualTo("PAID");
     }
 
     @Test
