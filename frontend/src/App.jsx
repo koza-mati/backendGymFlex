@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, getToken, setToken } from './api.js'
+import Toasts, { useToasts } from './components/Toasts.jsx'
 import AdminPage from './pages/admin/AdminPage.jsx'
 import ClientAccountPage from './pages/client/ClientAccountPage.jsx'
 import AuthPage from './pages/guest/AuthPage.jsx'
@@ -13,8 +14,7 @@ export default function App() {
   const [view, setView] = useState('schedule')
   const [authMode, setAuthMode] = useState('login')
   const [loading, setLoading] = useState(Boolean(getToken()))
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const { toasts, notify, dismiss } = useToasts()
 
   const refreshProfile = useCallback(async () => {
     if (!getToken()) {
@@ -37,15 +37,15 @@ export default function App() {
     refreshProfile()
   }, [refreshProfile])
 
+  // Runs an API action; shows the success text (if given) or the error message as a toast.
+  // Loading a view passes no success text, so it never hides messages that are already visible.
   const run = async (action, success) => {
-    setError('')
-    setNotice('')
     try {
       const result = await action()
-      if (success) setNotice(success)
+      if (success) notify('success', success)
       return result
     } catch (cause) {
-      setError(cause.message || 'Wystąpił błąd.')
+      notify('error', cause.message || 'Wystąpił błąd.')
       return null
     }
   }
@@ -53,7 +53,7 @@ export default function App() {
     setToken(null)
     setUser(null)
     setView('schedule')
-    setNotice('Wylogowano.')
+    notify('success', 'Wylogowano.')
   }
 
   if (loading) return <div className="grid min-h-screen place-items-center bg-paper text-ink">Ładowanie GymFlex…</div>
@@ -107,19 +107,7 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
-        {notice && <div className="alert-success">{notice}</div>}
-        {error && <div className="alert-error">{error}</div>}
-        {view === 'auth' && (
-          <AuthPage
-            mode={authMode}
-            onMode={setAuthMode}
-            onSuccess={async () => {
-              await refreshProfile()
-              setNotice('Witaj w GymFlex!')
-            }}
-            run={run}
-          />
-        )}
+        {view === 'auth' && <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />}
         {view === 'schedule' && <SchedulePage user={user} run={run} onAuth={() => setView('auth')} />}
         {view === 'account' && user?.role === 'CLIENT' && <ClientAccountPage run={run} />}
         {view === 'trainer' && user?.role === 'TRAINER' && <TrainerPage run={run} />}
@@ -128,6 +116,7 @@ export default function App() {
           <AuthPage mode={authMode} onMode={setAuthMode} onSuccess={refreshProfile} run={run} />
         )}
       </main>
+      <Toasts toasts={toasts} onDismiss={dismiss} />
       <footer className="border-t border-black/5 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:justify-between lg:px-8">
           <span>© GymFlex · Dbaj o formę, po swojemu.</span>
