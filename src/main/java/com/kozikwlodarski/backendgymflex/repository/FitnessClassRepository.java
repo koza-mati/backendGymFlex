@@ -31,10 +31,6 @@ public interface FitnessClassRepository extends JpaRepository<FitnessClassEntity
             "FROM v_class_occupancy ORDER BY occupancy_pct DESC, start_time ASC", nativeQuery = true)
     List<ClassOccupancyProjection> findUpcomingOccupancyByPercentage();
 
-    // T1, część bez blokady: sama data startu aktywnych zajęć (bez wczytywania encji do kontekstu)
-    @Query("SELECT f.startTime FROM FitnessClassEntity f WHERE f.id = :id AND f.isActive = true")
-    Optional<LocalDateTime> findStartTimeOfActiveClass(@Param("id") Long id);
-
     // T1: SELECT ... FOR UPDATE – równoległe zapisy na te same zajęcia czekają w kolejce, więc limit miejsc się nie rozjedzie
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM FitnessClassEntity f WHERE f.id = :id AND f.isActive = true")
