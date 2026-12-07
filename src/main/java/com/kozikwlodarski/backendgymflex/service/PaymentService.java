@@ -57,7 +57,10 @@ public class PaymentService {
             throw new IllegalStateException("Niedozwolona zmiana statusu płatności.");
         }
         payment.setStatus(status);
-        payment.setPaidAt("PAID".equals(status) ? LocalDateTime.now() : null);
+        // data zapłaty powstaje tylko przy opłaceniu; zwrot i nieudana płatność jej nie ruszają
+        if ("PAID".equals(status)) {
+            payment.setPaidAt(LocalDateTime.now());
+        }
         AuditLogEntity auditLog = new AuditLogEntity();
         auditLog.setUsers(userRepository.findByEmail(actorEmail).orElseThrow());
         auditLog.setAction("PAYMENT_STATUS_CHANGED");

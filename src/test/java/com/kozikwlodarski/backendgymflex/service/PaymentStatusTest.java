@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,6 +70,9 @@ class PaymentStatusTest {
     @CsvSource({"PENDING,PAID", "PENDING,FAILED", "FAILED,PAID", "PAID,REFUNDED"})
     void allowedTransitionChangesStatusAndWritesAuditLog(String from, String to) {
         payment.setStatus(from);
+        if ("PAID".equals(from)) {
+            payment.setPaidAt(LocalDateTime.now().minusDays(3));
+        }
         when(userRepository.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(new UsersEntity()));
 
         PaymentResponseDto response = paymentService.changeStatus(7L, to, ADMIN_EMAIL);
@@ -76,7 +80,7 @@ class PaymentStatusTest {
         assertThat(response.getStatus()).isEqualTo(to);
         assertThat(response.getClientFullName()).isEqualTo("Katarzyna Kowalska");
         assertThat(response.getMembershipTypeName()).isEqualTo("Miesięczny");
-        assertThat(payment.getPaidAt() != null).isEqualTo("PAID".equals(to));
+        assertThat(payment.getPaidAt() != null).isEqualTo("PAID".equals(to) || "PAID".equals(from));
         ArgumentCaptor<AuditLogEntity> audit = ArgumentCaptor.forClass(AuditLogEntity.class);
         verify(auditLogRepository).save(audit.capture());
         assertThat(audit.getValue().getAction()).isEqualTo("PAYMENT_STATUS_CHANGED");
@@ -91,6 +95,29 @@ class PaymentStatusTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(payment.getStatus()).isEqualTo(from);
         verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void refundKeepsOriginalPaymentDate() {
+        LocalDateTime paidAt = LocalDateTime.of(2026, 11, 2, 12, 5);
+        payment.setStatus("PAID");
+        payment.setPaidAt(paidAt);
+        when(userRepository.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(new UsersEntity()));
+
+        paymentService.changeStatus(7L, "REFUNDED", ADMIN_EMAIL);
+
+        assertThat(payment.getStatus()).isEqualTo("REFUNDED");
+        assertThat(payment.getPaidAt()).isEqualTo(paidAt);
+    }
+
+    @Test
+    void failedPaymentHasNoPaymentDate() {
+        payment.setStatus("PENDING");
+        when(userRepository.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(new UsersEntity()));
+
+        paymentService.changeStatus(7L, "FAILED", ADMIN_EMAIL);
+
+        assertThat(payment.getPaidAt()).isNull();
     }
 
     @Test
