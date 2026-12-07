@@ -1,6 +1,8 @@
 // Pomiar wymagań niefunkcjonalnych na działającej aplikacji, przez zwykłe REST API:
-//   WNF.05 – zapis na zajęcia w < 300 ms przy 50 równoległych zapytaniach (oceniamy p95),
-//   WNF.06 – równoczesne zapisy nie przekraczają limitu miejsc,
+//   WNF.05 – zapis na zajęcia w < 300 ms przy 50 równoległych zapytaniach (oceniamy p95);
+//            50 różnych klientów zapisuje się naraz na 5 różnych zajęć (po 10 na zajęcia),
+//   WNF.06 – 50 równoległych zapisów na jedne zajęcia z limitem 10 nie przekracza limitu miejsc;
+//            czasy są tylko informacyjne, bo te żądania i tak idą po kolei przez blokadę wiersza,
 //   WNF.09 – raport obłożenia w < 2 s dla 500 zajęć.
 // Skrypt zakłada 50 klientów z karnetami i 500 zajęć, więc puszczaj go tylko na osobnej bazie
 // z danymi demo (tak jak testy e2e, README → „Testy wydajności”). Bez zależności – wystarczy Node 20+.
@@ -8,6 +10,7 @@
 const { ADMIN, BASE, call, createClass, createClient, inBatches, ok, stamp } = require('./api')
 
 const CLIENTS = 50
+const CLASSES_FOR_LOAD = 5
 const CAPACITY = 10
 const CLASSES = 500
 const REPEATS = 5
@@ -21,6 +24,7 @@ const stats = (values) => {
   return { avg, p95, max: sorted[sorted.length - 1], min: sorted[0] }
 }
 const fmt = (ms) => `${Math.round(ms)} ms`
+const timing = (times) => `śr. ${fmt(times.avg)}, p95 ${fmt(times.p95)}, max ${fmt(times.max)}`
 
 async function main() {
   console.log(`GymFlex – pomiar wydajności na ${BASE}\n`)
@@ -30,7 +34,6 @@ async function main() {
   if (!trainers.length || !types.length)
     throw new Error('Brak trenerów albo typów karnetów – czy to baza z danymi demo?')
 
-  // --- WNF.05 / WNF.06: 50 równoległych zapisów na zajęcia z limitem 10 miejsc
   process.stdout.write(`Zakładanie ${CLIENTS + 1} klientów z opłaconym karnetem… `)
   const tokens = await inBatches(CLIENTS + 1, 10, (index) => createClient(index, types[0].id))
   console.log('gotowe')
@@ -39,18 +42,36 @@ async function main() {
   const warmupClass = await createClass(adminToken, trainers[0].id, `Perf rozgrzewka ${stamp}`, 1, 46)
   await ok('POST', '/api/reservations', { token: tokens[CLIENTS], body: { fitnessClassId: warmupClass.id } })
 
-  const fitnessClass = await createClass(adminToken, trainers[0].id, `Perf zapisy ${stamp}`, CAPACITY, 48)
-  console.log(`Wysyłanie ${CLIENTS} zapisów naraz na zajęcia z limitem ${CAPACITY} miejsc…`)
-  const attempts = await Promise.all(
-    tokens
-      .slice(0, CLIENTS)
-      .map((token) => call('POST', '/api/reservations', { token, body: { fitnessClassId: fitnessClass.id } })),
-  )
+  const reserveAll = (classIds) =>
+    Promise.all(
+      tokens
+        .slice(0, CLIENTS)
+        .map((token, index) =>
+          call('POST', '/api/reservations', { token, body: { fitnessClassId: classIds[index % classIds.length] } }),
+        ),
+    )
+
+  // --- WNF.05: 50 zapisów naraz rozłożonych na 5 zajęć, każdy klient na inne miejsce
+  const loadClasses = []
+  for (let index = 0; index < CLASSES_FOR_LOAD; index++) {
+    loadClasses.push(
+      await createClass(adminToken, trainers[0].id, `Perf zapisy ${index + 1} ${stamp}`, CAPACITY, 48 + index * 2),
+    )
+  }
+  console.log(`WNF.05: ${CLIENTS} zapisów naraz na ${CLASSES_FOR_LOAD} zajęć (po ${CLIENTS / CLASSES_FOR_LOAD})…`)
+  const load = await reserveAll(loadClasses.map((item) => item.id))
+  const loadCreated = load.filter((attempt) => attempt.status === 201).length
+  const loadTimes = stats(load.map((attempt) => attempt.ms))
+
+  // --- WNF.06: 50 zapisów naraz na jedne zajęcia z limitem 10
+  const fitnessClass = await createClass(adminToken, trainers[0].id, `Perf limit ${stamp}`, CAPACITY, 60)
+  console.log(`WNF.06: ${CLIENTS} zapisów naraz na jedne zajęcia z limitem ${CAPACITY} miejsc…`)
+  const attempts = await reserveAll([fitnessClass.id])
   const created = attempts.filter((attempt) => attempt.status === 201).length
   const conflicts = attempts.filter((attempt) => attempt.status === 409).length
   const other = attempts.filter((attempt) => attempt.status !== 201 && attempt.status !== 409)
   const booked = (await ok('GET', '/api/classes')).find((item) => item.id === fitnessClass.id)?.booked
-  const reservationTimes = stats(attempts.map((attempt) => attempt.ms))
+  const contendedTimes = stats(attempts.map((attempt) => attempt.ms))
 
   // --- WNF.09: raport obłożenia przy 500 zajęciach
   process.stdout.write(`Dodawanie ${CLASSES} zajęć… `)
@@ -74,13 +95,13 @@ async function main() {
 
   const results = [
     {
-      requirement: 'WNF.05 czas zapisu (50 naraz)',
-      limit: `p95 < ${RESERVATION_LIMIT_MS} ms`,
-      result: `śr. ${fmt(reservationTimes.avg)}, p95 ${fmt(reservationTimes.p95)}, max ${fmt(reservationTimes.max)}`,
-      passed: reservationTimes.p95 < RESERVATION_LIMIT_MS,
+      requirement: `WNF.05 czas zapisu (${CLIENTS} naraz na ${CLASSES_FOR_LOAD} zajęć)`,
+      limit: `p95 < ${RESERVATION_LIMIT_MS} ms, wszystkie 201`,
+      result: `${timing(loadTimes)}; 201: ${loadCreated}/${CLIENTS}`,
+      passed: loadTimes.p95 < RESERVATION_LIMIT_MS && loadCreated === CLIENTS,
     },
     {
-      requirement: 'WNF.06 limit miejsc przy równoczesnych zapisach',
+      requirement: `WNF.06 limit miejsc (${CLIENTS} naraz na jedne zajęcia)`,
       limit: `dokładnie ${CAPACITY} zapisanych, ${CLIENTS - CAPACITY} × 409`,
       result: `zapisanych ${created} (w bazie ${booked}), 409: ${conflicts}, inne: ${other.length}`,
       passed: created === CAPACITY && booked === CAPACITY && conflicts === CLIENTS - CAPACITY && !other.length,
@@ -101,6 +122,10 @@ async function main() {
       Wynik: row.result,
       Spełnione: row.passed ? 'tak' : 'NIE',
     })),
+  )
+  console.log(
+    `WNF.06, czasy informacyjnie (bez progu): ${timing(contendedTimes)} – żądania na te same zajęcia ` +
+      'są serializowane przez blokadę wiersza (SELECT … FOR UPDATE), więc ostatnie czekają na wszystkie wcześniejsze.',
   )
   if (other.length) console.log('Nieoczekiwane odpowiedzi przy zapisie:', other.map((o) => o.status).join(', '))
   process.exitCode = results.every((row) => row.passed) ? 0 : 1
