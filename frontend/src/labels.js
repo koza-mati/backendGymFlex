@@ -49,8 +49,8 @@ const lookup = (labels) => (value) => labels[value] ?? value
 const STATUS_LABELS = {
   CONFIRMED: 'Potwierdzona',
   CANCELLED: 'Anulowana',
-  ATTENDED: 'Obecność',
-  NO_SHOW: 'Nieobecność',
+  ATTENDED: 'Obecny',
+  NO_SHOW: 'Nieobecny',
   PENDING: 'Oczekuje',
   ...fromOptions(PAYMENT_STATUS_OPTIONS),
 }

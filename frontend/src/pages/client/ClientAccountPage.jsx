@@ -126,28 +126,38 @@ export default function ClientAccountPage({ run, onNavigate }) {
         </Panel>
         <Panel title="Moje rezerwacje">
           {!loaded && <SkeletonRows />}
-          {loaded && !upcoming.length && <Empty text="Nie masz nadchodzących rezerwacji.">{showSchedule}</Empty>}
-          {[...upcoming, ...history].map((r) => (
-            <div className="list-row" key={r.reservationId}>
-              <div>
-                <b>{r.className}</b>
-                <p className="muted">
-                  {fmtDate(r.startTime)} · {r.trainerFullName}
-                </p>
-              </div>
-              {upcoming.includes(r) ? (
-                <AsyncButton
-                  className="button-quiet"
-                  onClick={() => cancel(r.reservationId)}
-                  pendingText="Wypisywanie…"
-                >
-                  Wypisz
-                </AsyncButton>
-              ) : (
-                <Status value={r.status} />
+          {loaded && (
+            <>
+              <h3 className="eyebrow text-slate-400">NADCHODZĄCE</h3>
+              {!upcoming.length && (
+                <div className="mt-3">
+                  <Empty text="Nie masz nadchodzących rezerwacji.">{showSchedule}</Empty>
+                </div>
               )}
-            </div>
-          ))}
+              {upcoming.map((r) => (
+                <ReservationRow key={r.reservationId} reservation={r}>
+                  <AsyncButton
+                    className="button-quiet"
+                    onClick={() => cancel(r.reservationId)}
+                    pendingText="Wypisywanie…"
+                  >
+                    Wypisz
+                  </AsyncButton>
+                </ReservationRow>
+              ))}
+              <h3 className="eyebrow mt-6 text-slate-400">HISTORIA</h3>
+              {!history.length && (
+                <div className="mt-3">
+                  <Empty text="Nie masz jeszcze minionych ani anulowanych rezerwacji." />
+                </div>
+              )}
+              {history.map((r) => (
+                <ReservationRow key={r.reservationId} reservation={r}>
+                  <Status value={r.status} />
+                </ReservationRow>
+              ))}
+            </>
+          )}
         </Panel>
       </div>
       <div className="mt-6">
@@ -168,5 +178,19 @@ export default function ClientAccountPage({ run, onNavigate }) {
         </Panel>
       </div>
     </>
+  )
+}
+
+function ReservationRow({ reservation, children }) {
+  return (
+    <div className="list-row">
+      <div>
+        <b>{reservation.className}</b>
+        <p className="muted">
+          {fmtDate(reservation.startTime)} · {reservation.trainerFullName}
+        </p>
+      </div>
+      {children}
+    </div>
   )
 }

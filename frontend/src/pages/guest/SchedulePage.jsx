@@ -187,14 +187,14 @@ export default function SchedulePage({ user, run, onAuth, pendingClass, onPendin
           {days.map((day) => {
             const label = dayName(day.start)
             return (
-              <div key={day.key} className="grid gap-3 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
-                <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-extrabold lg:block lg:pt-4">
+              <div key={day.key} className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
+                <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-extrabold lg:block lg:whitespace-nowrap lg:pt-4">
                   {label}
                   {label !== fmtLongDay(day.start) && (
                     <span className="block text-sm font-semibold text-slate-400">{fmtLongDay(day.start)}</span>
                   )}
                 </h2>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
                   {day.items.map((item) => (
                     <article key={item.id} id={`class-${item.id}`} className="card group scroll-mt-6">
                       <div className="flex items-start justify-between gap-3">
