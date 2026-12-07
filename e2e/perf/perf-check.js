@@ -1,6 +1,8 @@
 // Pomiar wymagań niefunkcjonalnych na działającej aplikacji, przez zwykłe REST API:
 //   WNF.05 – zapis na zajęcia w < 300 ms przy 50 równoległych zapytaniach (oceniamy p95);
-//            50 różnych klientów zapisuje się naraz na 5 różnych zajęć (po 10 na zajęcia),
+//            50 różnych klientów zapisuje się naraz na 5 różnych zajęć (po 10 na zajęcia);
+//            osobno pełny czas odpowiedzi HTTP i czas samej transakcji na serwerze
+//            (nagłówek X-Transaction-Time-Ms, backend wysyła go w profilu local albo perf),
 //   WNF.06 – 50 równoległych zapisów na jedne zajęcia z limitem 10 nie przekracza limitu miejsc;
 //            czasy są tylko informacyjne, bo te żądania i tak idą po kolei przez blokadę wiersza,
 //   WNF.09 – raport obłożenia w < 2 s dla 500 zajęć.
@@ -62,6 +64,8 @@ async function main() {
   const load = await reserveAll(loadClasses.map((item) => item.id))
   const loadCreated = load.filter((attempt) => attempt.status === 201).length
   const loadTimes = stats(load.map((attempt) => attempt.ms))
+  const serverValues = load.map((attempt) => attempt.serverMs).filter((value) => value !== null)
+  const transactionTimes = serverValues.length ? stats(serverValues) : null
 
   // --- WNF.06: 50 zapisów naraz na jedne zajęcia z limitem 10
   const fitnessClass = await createClass(adminToken, trainers[0].id, `Perf limit ${stamp}`, CAPACITY, 60)
@@ -95,7 +99,15 @@ async function main() {
 
   const results = [
     {
-      requirement: `WNF.05 czas zapisu (${CLIENTS} naraz na ${CLASSES_FOR_LOAD} zajęć)`,
+      requirement: `WNF.05 transakcja na serwerze (${CLIENTS} naraz na ${CLASSES_FOR_LOAD} zajęć)`,
+      limit: `p95 < ${RESERVATION_LIMIT_MS} ms`,
+      result: transactionTimes
+        ? `${timing(transactionTimes)} (${serverValues.length} pomiarów)`
+        : 'brak nagłówka X-Transaction-Time-Ms – backend bez profilu local/perf',
+      passed: transactionTimes ? transactionTimes.p95 < RESERVATION_LIMIT_MS : null,
+    },
+    {
+      requirement: `WNF.05 odpowiedź HTTP (${CLIENTS} naraz na ${CLASSES_FOR_LOAD} zajęć)`,
       limit: `p95 < ${RESERVATION_LIMIT_MS} ms, wszystkie 201`,
       result: `${timing(loadTimes)}; 201: ${loadCreated}/${CLIENTS}`,
       passed: loadTimes.p95 < RESERVATION_LIMIT_MS && loadCreated === CLIENTS,
@@ -120,7 +132,7 @@ async function main() {
       Wymaganie: row.requirement,
       Próg: row.limit,
       Wynik: row.result,
-      Spełnione: row.passed ? 'tak' : 'NIE',
+      Spełnione: row.passed === null ? '–' : row.passed ? 'tak' : 'NIE',
     })),
   )
   console.log(
@@ -128,7 +140,7 @@ async function main() {
       'są serializowane przez blokadę wiersza (SELECT … FOR UPDATE), więc ostatnie czekają na wszystkie wcześniejsze.',
   )
   if (other.length) console.log('Nieoczekiwane odpowiedzi przy zapisie:', other.map((o) => o.status).join(', '))
-  process.exitCode = results.every((row) => row.passed) ? 0 : 1
+  process.exitCode = results.every((row) => row.passed !== false) ? 0 : 1
 }
 
 main().catch((error) => {

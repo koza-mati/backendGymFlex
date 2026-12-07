@@ -132,7 +132,7 @@ Testy idą na zbudowany bundle serwowany przez Springa (`http://localhost:8082`)
 ### Testy wydajności
 
 `e2e/perf/perf-check.js` mierzy przez REST API trzy wymagania niefunkcjonalne:
-- WNF.05: 50 klientów naraz zapisuje się na 5 różnych zajęć (po 10 na zajęcia). Skrypt podaje średni czas, p95 i maksimum; próg to p95 < 300 ms.
+- WNF.05: 50 klientów naraz zapisuje się na 5 różnych zajęć (po 10 na zajęcia). Skrypt podaje średni czas, p95 i maksimum osobno dla pełnej odpowiedzi HTTP i dla samej transakcji na serwerze; próg to p95 < 300 ms. Czas transakcji (razem z commitem) backend zwraca w nagłówku `X-Transaction-Time-Ms`, ale tylko w profilu `local` albo `perf`.
 - WNF.06: 50 klientów naraz zapisuje się na jedne zajęcia z 10 miejscami. Skrypt sprawdza, że zapisało się dokładnie 10 osób, a reszta dostała 409. Czasy są tylko informacyjne, bo zapisy na te same zajęcia czekają po kolei na blokadę wiersza.
 - WNF.09: po dodaniu 500 zajęć mierzy czas raportu obłożenia (kilka powtórzeń).
 

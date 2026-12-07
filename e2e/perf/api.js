@@ -27,13 +27,16 @@ async function call(method, path, { token, body } = {}) {
   })
   const text = await response.text()
   const ms = performance.now() - started
+  // czas samej transakcji po stronie serwera; backend wysyła go tylko przy zapisie i w profilu local/perf
+  const header = response.headers.get('x-transaction-time-ms')
+  const serverMs = header === null ? null : Number(header)
   let data = text
   try {
     data = text ? JSON.parse(text) : null
   } catch {
     // zostaje tekst
   }
-  return { status: response.status, data, ms }
+  return { status: response.status, data, ms, serverMs }
 }
 
 async function ok(method, path, options) {
