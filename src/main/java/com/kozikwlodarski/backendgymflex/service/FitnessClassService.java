@@ -169,6 +169,7 @@ public class FitnessClassService {
             dto.setUserFullName(reservation.getUsers().getFirstName() + " " + reservation.getUsers().getLastName());
             dto.setClassName(fitnessClass.getTitle());
             dto.setStartTime(fitnessClass.getStartTime());
+            dto.setEndTime(fitnessClass.getEndTime());
             dto.setStatus(reservation.getStatus());
             dto.setTrainerFullName(fitnessClass.getTrainer().getFirstName() + " " + fitnessClass.getTrainer().getLastName());
             return dto;

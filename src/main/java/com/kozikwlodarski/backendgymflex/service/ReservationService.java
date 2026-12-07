@@ -54,6 +54,7 @@ public class ReservationService {
         response.setUserFullName(reservation.getUsers().getFirstName() + " " + reservation.getUsers().getLastName());
         response.setClassName(reservation.getFitnessClass().getTitle());
         response.setStartTime(reservation.getFitnessClass().getStartTime());
+        response.setEndTime(reservation.getFitnessClass().getEndTime());
         response.setStatus(reservation.getStatus());
         if (reservation.getFitnessClass().getTrainer() != null) {
             response.setTrainerFullName(reservation.getFitnessClass().getTrainer().getFirstName() + " " + reservation.getFitnessClass().getTrainer().getLastName());
@@ -116,6 +117,7 @@ public class ReservationService {
         response.setUserFullName(user.getFirstName() + " " + user.getLastName());
         response.setClassName(fitnessClass.getTitle());
         response.setStartTime(fitnessClass.getStartTime());
+        response.setEndTime(fitnessClass.getEndTime());
         response.setStatus(savedReservation.getStatus());
 
         if (fitnessClass.getTrainer() != null) {

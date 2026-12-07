@@ -125,7 +125,7 @@ Testy Playwright w `e2e/` przeklikują aplikację na danych demo: logowanie każ
    npm test                          # raport HTML: npm run report
    ```
 
-Adres zmienisz przez `E2E_BASE_URL` (domyślnie `http://localhost:8082`, dla serwera Vite `http://localhost:5173`). `E2E_CHROMIUM_PATH` pozwala użyć już zainstalowanego Chromium zamiast tego z `playwright install`. Przed kolejnym przebiegiem trzeba znowu założyć `gymflex_e2e` i zrestartować aplikację.
+Testy idą na zbudowany bundle serwowany przez Springa (`http://localhost:8082`), nie na serwer Vite – dlatego krok 1. Inny adres ustawisz przez `E2E_BASE_URL`. Limit to 60 s na test, a test, który nie przejdzie, jest raz ponawiany. `E2E_CHROMIUM_PATH` pozwala użyć już zainstalowanego Chromium zamiast tego z `playwright install`. Przed kolejnym przebiegiem trzeba znowu założyć `gymflex_e2e` i zrestartować aplikację.
 
 ## Frontend
 

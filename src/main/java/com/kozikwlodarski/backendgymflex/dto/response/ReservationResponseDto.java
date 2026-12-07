@@ -12,5 +12,6 @@ public class ReservationResponseDto {
     private String trainerFullName;
     private String className;
     private LocalDateTime startTime;
+    private LocalDateTime endTime;
     private String status;
 }

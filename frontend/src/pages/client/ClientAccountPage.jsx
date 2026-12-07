@@ -42,15 +42,18 @@ export default function ClientAccountPage({ run, onNavigate }) {
 
   const now = Date.now()
   const startOf = (reservation) => new Date(reservation.startTime).getTime()
+  const endOf = (reservation) => new Date(reservation.endTime).getTime()
+  // zajęcia, które już trwają, zostają w „Nadchodzących” (z etykietą „Trwa”), dopóki się nie skończą
   const upcoming = data.reservations
-    .filter((r) => r.status === 'CONFIRMED' && startOf(r) > now)
+    .filter((r) => r.status === 'CONFIRMED' && endOf(r) > now)
     .sort((a, b) => startOf(a) - startOf(b))
+  const future = upcoming.filter((r) => startOf(r) > now)
   const history = data.reservations.filter((r) => !upcoming.includes(r)).sort((a, b) => startOf(b) - startOf(a))
   const attendedLastMonth = data.reservations.filter(
     (r) => r.status === 'ATTENDED' && startOf(r) <= now && startOf(r) > now - 30 * DAY,
   ).length
   const active = activeMembership(data.memberships)
-  const next = upcoming[0]
+  const next = future[0]
   const showSchedule = (
     <button type="button" className="button-outline !px-4 !py-2" onClick={() => onNavigate('schedule', 'classes')}>
       Zobacz grafik
@@ -98,11 +101,11 @@ export default function ClientAccountPage({ run, onNavigate }) {
               </StatTile>
             )}
             <StatTile label="ODBYTE TRENINGI" value={attendedLastMonth} hint="w ostatnich 30 dniach" />
-            <StatTile label="NADCHODZĄCE REZERWACJE" value={upcoming.length} hint="zajęcia, na które jesteś zapisany" />
+            <StatTile label="NADCHODZĄCE REZERWACJE" value={future.length} hint="zajęcia, na które jesteś zapisany" />
           </StatGrid>
         </div>
       )}
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
         <Panel title="Moje karnety">
           {data.memberships.map((m) => {
             const state = membershipState(m)
@@ -136,13 +139,17 @@ export default function ClientAccountPage({ run, onNavigate }) {
               )}
               {upcoming.map((r) => (
                 <ReservationRow key={r.reservationId} reservation={r}>
-                  <AsyncButton
-                    className="button-quiet"
-                    onClick={() => cancel(r.reservationId)}
-                    pendingText="Wypisywanie…"
-                  >
-                    Wypisz
-                  </AsyncButton>
+                  {startOf(r) <= now ? (
+                    <span className="status status-amber">Trwa</span>
+                  ) : (
+                    <AsyncButton
+                      className="button-quiet"
+                      onClick={() => cancel(r.reservationId)}
+                      pendingText="Wypisywanie…"
+                    >
+                      Wypisz
+                    </AsyncButton>
+                  )}
                 </ReservationRow>
               ))}
               <h3 className="eyebrow mt-6 text-slate-400">HISTORIA</h3>
