@@ -23,6 +23,7 @@ Mavena nie trzeba instalować, w repo jest wrapper (`./mvnw`, na Windowsie `mvnw
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
    ```
    W IntelliJ: konfiguracja `BackendGymFlexApplication`, *Active profiles* = `local`.
+   Zapytania SQL w logach włącza dodatkowy profil `debug` (`-Dspring-boot.run.profiles=local,debug`, w IntelliJ `local,debug`). Domyślnie są wyłączone, bo przy wielu żądaniach naraz wyraźnie spowalniają aplikację.
 4. Aplikacja jest pod `http://localhost:8081`, dokumentacja API (Swagger) pod `http://localhost:8081/swagger-ui.html`.
 
 ## Baza danych
