@@ -215,4 +215,36 @@ class ReservationServiceTest {
         verify(reservationRepository, never()).countByFitnessClassIdAndStatus(anyLong(), any());
         verify(reservationRepository, never()).save(any());
     }
+
+    private ReservationEntity clientReservation(String status) {
+        ReservationEntity reservation = new ReservationEntity();
+        reservation.setId(50L);
+        reservation.setUsers(client);
+        reservation.setFitnessClass(fitnessClass);
+        reservation.setStatus(status);
+        when(reservationRepository.findByIdAndUsersEmail(50L, EMAIL)).thenReturn(Optional.of(reservation));
+        return reservation;
+    }
+
+    @Test
+    void cancellingInactiveReservationHasOwnMessage() {
+        ReservationEntity reservation = clientReservation("CANCELLED");
+
+        assertThatThrownBy(() -> reservationService.cancelReservation(50L, EMAIL))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Ta rezerwacja jest już anulowana lub zakończona.");
+        assertThat(reservation.getStatus()).isEqualTo("CANCELLED");
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    void cancellingAfterClassStartedIsRejected() {
+        fitnessClass.setStartTime(LocalDateTime.now().minusMinutes(5));
+        ReservationEntity reservation = clientReservation("CONFIRMED");
+
+        assertThatThrownBy(() -> reservationService.cancelReservation(50L, EMAIL))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("przed rozpoczęciem");
+        assertThat(reservation.getStatus()).isEqualTo("CONFIRMED");
+    }
 }

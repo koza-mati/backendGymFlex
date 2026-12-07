@@ -34,7 +34,10 @@ public class ReservationService {
     public void cancelReservation(Long reservationId, String email) {
         ReservationEntity reservation = reservationRepository.findByIdAndUsersEmail(reservationId, email)
                 .orElseThrow(() -> new NotFoundException("Nie znaleziono rezerwacji."));
-        if (!"CONFIRMED".equals(reservation.getStatus()) || !reservation.getFitnessClass().getStartTime().isAfter(java.time.LocalDateTime.now())) {
+        if (!"CONFIRMED".equals(reservation.getStatus())) {
+            throw new IllegalStateException("Ta rezerwacja jest już anulowana lub zakończona.");
+        }
+        if (!reservation.getFitnessClass().getStartTime().isAfter(LocalDateTime.now())) {
             throw new IllegalStateException("Rezerwację można anulować tylko przed rozpoczęciem zajęć.");
         }
         reservation.setStatus("CANCELLED");
