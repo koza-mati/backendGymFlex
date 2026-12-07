@@ -82,7 +82,8 @@ public class SecurityConfig {
         return http.build();
     }
 
-    private static void writeMessage(HttpServletResponse response, HttpStatus status, String message) throws IOException {
+    /** Błędy z warstwy security w tym samym formacie co z ApiExceptionHandler: {"message": "..."}. */
+    static void writeMessage(HttpServletResponse response, HttpStatus status, String message) throws IOException {
         response.setStatus(status.value());
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"message\":\"" + message + "\"}");

@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -57,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             userEmail = jwtService.extractUsername(jwt);
         } catch (JwtException | IllegalArgumentException exception) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Nieprawidłowy token JWT.");
+            SecurityConfig.writeMessage(response, HttpStatus.UNAUTHORIZED, "Nieprawidłowy lub wygasły token. Zaloguj się ponownie.");
             return;
         }
 
@@ -67,7 +68,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 userDetails = this.userDetailsService.loadUserByUsername(userEmail);
             } catch (UsernameNotFoundException exception) {
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Użytkownik tokenu już nie istnieje.");
+                SecurityConfig.writeMessage(response, HttpStatus.UNAUTHORIZED, "Konto z tego tokenu już nie istnieje. Zaloguj się ponownie.");
                 return;
             }
 
