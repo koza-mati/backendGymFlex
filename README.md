@@ -61,6 +61,7 @@ Przygotowane przypadki:
 | `JWT_SECRET` | klucz do podpisywania tokenów, min. 32 bajty |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | konto administratora zakładane przy starcie, jeśli jeszcze go nie ma |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | serwer SMTP do maili o odwołanych zajęciach (domyślnie `localhost:1025`) |
+| `MAIL_FROM` | nadawca maili (domyślnie `GymFlex <no-reply@gymflex.local>`) |
 
 Profil `local` bierze wartości deweloperskie z `application-local.properties`. Poza własnym komputerem ustawiaj je przez zmienne środowiskowe. Prawdziwych haseł i kluczy nie commitujemy.
 

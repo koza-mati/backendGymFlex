@@ -196,7 +196,7 @@ public class FitnessClassService {
     /**
      * Odwołanie zajęć. Właściwa operacja jest w procedurze {@code cancel_class}: sprawdza rolę,
      * wyłącza zajęcia, anuluje potwierdzone rezerwacje i zapisuje wpis w dzienniku – wszystko albo nic.
-     * Adresy uczestników zbieramy wcześniej, bo po procedurze ich rezerwacje są już anulowane.
+     * Dane uczestników zbieramy wcześniej, bo po procedurze ich rezerwacje są już anulowane.
      * Maile wychodzą dopiero po commicie (ClassCancelledEvent), więc wycofana transakcja nikogo nie powiadomi.
      */
     @Transactional
@@ -209,9 +209,14 @@ public class FitnessClassService {
         FitnessClassEntity fitnessClass = fitnessClassRepository.findById(classId)
                 .filter(FitnessClassEntity::isActive)
                 .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są już anulowane."));
-        List<String> recipients = reservationRepository.findByFitnessClassIdAndStatus(classId, "CONFIRMED")
-                .stream().map(reservation -> reservation.getUsers().getEmail()).toList();
+        List<ClassCancelledEvent.Participant> participants = reservationRepository
+                .findByFitnessClassIdAndStatus(classId, "CONFIRMED").stream()
+                .map(reservation -> new ClassCancelledEvent.Participant(
+                        reservation.getUsers().getEmail(), reservation.getUsers().getFirstName()))
+                .toList();
+        String trainerName = fitnessClass.getTrainer().getFirstName() + " " + fitnessClass.getTrainer().getLastName();
         fitnessClassRepository.cancelClass(classId, admin.getId());
-        eventPublisher.publishEvent(new ClassCancelledEvent(fitnessClass.getTitle(), recipients));
+        eventPublisher.publishEvent(new ClassCancelledEvent(fitnessClass.getTitle(), fitnessClass.getStartTime(),
+                fitnessClass.getEndTime(), trainerName, participants));
     }
 }
