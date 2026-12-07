@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,13 +29,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * T1 (WB.02): zapis wymaga ważnego karnetu i wolnego miejsca; nie można zapisać się drugi raz
- * ani na zajęcia, które już się zaczęły.
+ * ani na zajęcia, które już się zaczęły. Wiersz zajęć jest blokowany dopiero po sprawdzeniu klienta,
+ * a pod blokadą zajęcia są sprawdzane jeszcze raz i liczone są miejsca.
  */
 @ExtendWith(MockitoExtension.class)
 class ReservationServiceTest {
@@ -78,22 +81,36 @@ class ReservationServiceTest {
         request.setFitnessClassId(10L);
     }
 
-    private void classAndClientExist() {
-        when(fitnessClassRepository.findByIdAndLockForUpdate(10L)).thenReturn(Optional.of(fitnessClass));
+    // część T1 bez blokady: zajęcia istnieją i się nie zaczęły, klient jest w bazie
+    private void classIsOpenAndClientExists() {
+        when(fitnessClassRepository.findStartTimeOfActiveClass(10L)).thenReturn(Optional.of(fitnessClass.getStartTime()));
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(client));
     }
 
-    @Test
-    void createsReservationAndAuditLogWhenAllConditionsMet() {
-        classAndClientExist();
+    private void clientMayBook() {
         when(membershipRepository.hasActiveAndPaidMembership(3L, LocalDate.now())).thenReturn(true);
         when(reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(3L, 10L, "CONFIRMED")).thenReturn(false);
-        when(reservationRepository.countByFitnessClassIdAndStatus(10L, "CONFIRMED")).thenReturn(1);
+    }
+
+    private void classIsLocked() {
+        when(fitnessClassRepository.findByIdAndLockForUpdate(10L)).thenReturn(Optional.of(fitnessClass));
+    }
+
+    private void saveAssignsId() {
         when(reservationRepository.save(any(ReservationEntity.class))).thenAnswer(invocation -> {
             ReservationEntity saved = invocation.getArgument(0);
             saved.setId(99L);
             return saved;
         });
+    }
+
+    @Test
+    void createsReservationAndAuditLogWhenAllConditionsMet() {
+        classIsOpenAndClientExists();
+        clientMayBook();
+        classIsLocked();
+        when(reservationRepository.countByFitnessClassIdAndStatus(10L, "CONFIRMED")).thenReturn(1);
+        saveAssignsId();
 
         ReservationResponseDto response = reservationService.createReservation(request, EMAIL);
 
@@ -108,34 +125,43 @@ class ReservationServiceTest {
     }
 
     @Test
-    void usesPessimisticLockWhenLoadingClass() {
-        classAndClientExist();
-        when(membershipRepository.hasActiveAndPaidMembership(anyLong(), any())).thenReturn(false);
+    void locksClassAfterClientChecksAndCountsSeatsUnderLock() {
+        classIsOpenAndClientExists();
+        clientMayBook();
+        classIsLocked();
+        when(reservationRepository.countByFitnessClassIdAndStatus(10L, "CONFIRMED")).thenReturn(0);
+        saveAssignsId();
 
-        assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
-                .isInstanceOf(IllegalStateException.class);
+        reservationService.createReservation(request, EMAIL);
 
-        verify(fitnessClassRepository).findByIdAndLockForUpdate(10L);
+        InOrder order = inOrder(membershipRepository, reservationRepository, fitnessClassRepository, auditLogRepository);
+        order.verify(membershipRepository).hasActiveAndPaidMembership(3L, LocalDate.now());
+        order.verify(reservationRepository).existsByUsersIdAndFitnessClassIdAndStatus(3L, 10L, "CONFIRMED");
+        order.verify(fitnessClassRepository).findByIdAndLockForUpdate(10L);
+        order.verify(reservationRepository).countByFitnessClassIdAndStatus(10L, "CONFIRMED");
+        order.verify(reservationRepository).save(any(ReservationEntity.class));
+        order.verify(auditLogRepository).save(any(AuditLogEntity.class));
         verify(fitnessClassRepository, never()).findById(anyLong());
     }
 
     @Test
-    void rejectsClientWithoutActivePaidMembership() {
-        classAndClientExist();
+    void rejectsClientWithoutActivePaidMembershipBeforeLocking() {
+        classIsOpenAndClientExists();
         when(membershipRepository.hasActiveAndPaidMembership(3L, LocalDate.now())).thenReturn(false);
 
         assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("karnetu");
+        verify(fitnessClassRepository, never()).findByIdAndLockForUpdate(anyLong());
         verify(reservationRepository, never()).save(any());
         verify(auditLogRepository, never()).save(any());
     }
 
     @Test
     void rejectsWhenClassIsFull() {
-        classAndClientExist();
-        when(membershipRepository.hasActiveAndPaidMembership(3L, LocalDate.now())).thenReturn(true);
-        when(reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(3L, 10L, "CONFIRMED")).thenReturn(false);
+        classIsOpenAndClientExists();
+        clientMayBook();
+        classIsLocked();
         when(reservationRepository.countByFitnessClassIdAndStatus(10L, "CONFIRMED")).thenReturn(2);
 
         assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
@@ -145,33 +171,48 @@ class ReservationServiceTest {
     }
 
     @Test
-    void rejectsDoubleBooking() {
-        classAndClientExist();
+    void rejectsDoubleBookingBeforeLocking() {
+        classIsOpenAndClientExists();
         when(membershipRepository.hasActiveAndPaidMembership(3L, LocalDate.now())).thenReturn(true);
         when(reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(3L, 10L, "CONFIRMED")).thenReturn(true);
 
         assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("już zapisany");
+        verify(fitnessClassRepository, never()).findByIdAndLockForUpdate(anyLong());
         verify(reservationRepository, never()).save(any());
     }
 
     @Test
     void rejectsClassThatAlreadyStarted() {
-        fitnessClass.setStartTime(LocalDateTime.now().minusMinutes(5));
-        when(fitnessClassRepository.findByIdAndLockForUpdate(10L)).thenReturn(Optional.of(fitnessClass));
+        when(fitnessClassRepository.findStartTimeOfActiveClass(10L))
+                .thenReturn(Optional.of(LocalDateTime.now().minusMinutes(5)));
 
         assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("rozpoczęły");
+        verify(fitnessClassRepository, never()).findByIdAndLockForUpdate(anyLong());
         verify(reservationRepository, never()).save(any());
     }
 
     @Test
     void rejectsMissingOrInactiveClass() {
+        when(fitnessClassRepository.findStartTimeOfActiveClass(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
+                .isInstanceOf(NotFoundException.class);
+        verify(fitnessClassRepository, never()).findByIdAndLockForUpdate(anyLong());
+    }
+
+    @Test
+    void rechecksClassUnderLockWhenItWasCancelledInTheMeantime() {
+        classIsOpenAndClientExists();
+        clientMayBook();
         when(fitnessClassRepository.findByIdAndLockForUpdate(10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> reservationService.createReservation(request, EMAIL))
                 .isInstanceOf(NotFoundException.class);
+        verify(reservationRepository, never()).countByFitnessClassIdAndStatus(anyLong(), any());
+        verify(reservationRepository, never()).save(any());
     }
 }

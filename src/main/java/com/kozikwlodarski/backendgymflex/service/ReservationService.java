@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.security.Principal;
 
 @Service
@@ -63,17 +64,22 @@ public class ReservationService {
     }
 
     /**
-     * T1 – zapis na zajęcia (WB.02). Wiersz zajęć jest blokowany (FOR UPDATE) przed liczeniem miejsc,
-     * więc dwie osoby nie zajmą jednocześnie ostatniego miejsca (WNF.06).
+     * T1 – zapis na zajęcia (WB.02). Najpierw bez blokady sprawdzamy to, co zależy tylko od klienta:
+     * czy zajęcia istnieją i się nie zaczęły, czy jest ważny karnet i czy klient nie jest już zapisany.
+     * Dopiero potem blokujemy wiersz zajęć (FOR UPDATE) i pod blokadą robimy tylko to, co musi być
+     * atomowe: ponowne sprawdzenie zajęć, liczenie miejsc, INSERT i wpis do dziennika. Dzięki temu
+     * zapisy na te same zajęcia krócej czekają na siebie, a dwie osoby nadal nie zajmą jednocześnie
+     * ostatniego miejsca (WNF.06). Gdyby ten sam klient wysłał dwa zapisy naraz, drugi zatrzyma
+     * unikalny indeks uq_reservation_active (409).
      */
     @Transactional
     public ReservationResponseDto createReservation(CreateReservationRequestDto requestDto, String email) {
+        Long classId = requestDto.getFitnessClassId();
 
-        FitnessClassEntity fitnessClass = fitnessClassRepository.findByIdAndLockForUpdate(requestDto.getFitnessClassId())
+        // bez blokady; zapytanie o samą datę nie wczytuje encji, więc niżej FOR UPDATE pobierze świeży wiersz
+        LocalDateTime startTime = fitnessClassRepository.findStartTimeOfActiveClass(classId)
                 .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są nieaktywne."));
-        if (!fitnessClass.getStartTime().isAfter(java.time.LocalDateTime.now())) {
-            throw new IllegalStateException("Nie można zapisać się na zajęcia, które już się rozpoczęły.");
-        }
+        ensureNotStarted(startTime);
 
         UsersEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono zalogowanego użytkownika."));
@@ -83,13 +89,18 @@ public class ReservationService {
             throw new IllegalStateException("Brak aktywnego i opłaconego karnetu.");
         }
 
-        boolean alreadyBooked = reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(user.getId(), fitnessClass.getId(), "CONFIRMED");
+        boolean alreadyBooked = reservationRepository.existsByUsersIdAndFitnessClassIdAndStatus(user.getId(), classId, "CONFIRMED");
         if (alreadyBooked) {
             throw new IllegalStateException("Jesteś już zapisany na te zajęcia.");
         }
 
+        // od tego miejsca blokada wiersza zajęć trzyma się do końca transakcji
+        FitnessClassEntity fitnessClass = fitnessClassRepository.findByIdAndLockForUpdate(classId)
+                .orElseThrow(() -> new NotFoundException("Zajęcia nie istnieją lub są nieaktywne."));
+        ensureNotStarted(fitnessClass.getStartTime());
+
         // liczone na zablokowanym wierszu, więc wynik jest aktualny do końca transakcji
-        int currentBookings = reservationRepository.countByFitnessClassIdAndStatus(fitnessClass.getId(), "CONFIRMED");
+        int currentBookings = reservationRepository.countByFitnessClassIdAndStatus(classId, "CONFIRMED");
         if (currentBookings >= fitnessClass.getMaxCapacity()) {
             throw new IllegalStateException("Brak wolnych miejsc na wybranych zajęciach.");
         }
@@ -125,5 +136,11 @@ public class ReservationService {
         }
 
         return response;
+    }
+
+    private static void ensureNotStarted(LocalDateTime startTime) {
+        if (!startTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Nie można zapisać się na zajęcia, które już się rozpoczęły.");
+        }
     }
 }
