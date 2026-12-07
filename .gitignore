@@ -1,15 +1,7 @@
 HELP.md
-target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-pom.xml
-mvnw
-mvnw.cmd
-.gitattributes
-src/main/resources/application.properties
-src/test
-.mvn
 
 ### STS ###
 .apt_generated
@@ -30,6 +22,8 @@ src/test
 /nbproject/private/
 /nbbuild/
 /dist/
+/frontend/node_modules/
+/frontend/dist/
 /nbdist/
 /.nb-gradle/
 build/
@@ -38,3 +32,23 @@ build/
 
 ### VS Code ###
 .vscode/
+/frontend/node_modules/
+/frontend/dist/
+/backendGymFlex/.git/
+/target/maven-repository/
+/target/
+/target/surefire-reports/
+/target/maven-status/
+/target/generated-sources/
+/target/generated-test-sources/
+/target/test-classes/
+/target/*.log
+/src/main/resources/application-local.properties
+.env
+.env.*
+!.env.example
+
+### e2e tests ###
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/

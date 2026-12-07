@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gymflex_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: gymflex-local-only
+    ports:
+      - "5432:5432"
+    volumes:
+      - gymflex-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gymflex_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # testowa skrzynka: aplikacja wysyła na SMTP localhost:1025, podgląd maili pod http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  gymflex-postgres:

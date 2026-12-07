@@ -1,0 +1,6 @@
+# Bundle frontendu jest w repo. Na Windows checkout dawał CRLF w plikach, które Vite przenosi do static
+# (index.html, public/), przez co po każdym buildzie git pokazywał zmienione pliki.
+# text=auto zostawia pliki binarne (obrazy, fonty) bez konwersji.
+frontend/index.html text eol=lf
+frontend/public/** text=auto eol=lf
+src/main/resources/static/** text=auto eol=lf
