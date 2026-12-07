@@ -5,7 +5,8 @@
   "scripts": {
     "test": "playwright test",
     "report": "playwright show-report",
-    "perf": "node perf/perf-check.js"
+    "perf": "node perf/perf-check.js",
+    "mail": "node perf/mail-check.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

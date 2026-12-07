@@ -15,5 +15,12 @@ services:
       timeout: 5s
       retries: 10
 
+  # testowa skrzynka: aplikacja wysyła na SMTP localhost:1025, podgląd maili pod http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   gymflex-postgres:

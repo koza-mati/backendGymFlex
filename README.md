@@ -142,6 +142,8 @@ npm run perf      # PERF_BASE_URL zmienia adres, domyślnie http://localhost:808
 
 Wynik to tabela w konsoli: wymaganie, próg, wynik, spełnione.
 
+WNF.10 (maile po odwołaniu zajęć): uruchom Mailpit (`docker compose up -d mailpit`, podgląd http://localhost:8025) i wpisz `npm run mail` – skrypt odwołuje zajęcia z zapisanymi klientami i sprawdza, że maile doszły w ciągu 5 minut.
+
 ## Frontend
 
 ```sh
