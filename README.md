@@ -127,6 +127,21 @@ Testy Playwright w `e2e/` przeklikują aplikację na danych demo: logowanie każ
 
 Testy idą na zbudowany bundle serwowany przez Springa (`http://localhost:8082`), nie na serwer Vite – dlatego krok 1. Inny adres ustawisz przez `E2E_BASE_URL`. Limit to 60 s na test, a test, który nie przejdzie, jest raz ponawiany. `E2E_CHROMIUM_PATH` pozwala użyć już zainstalowanego Chromium zamiast tego z `playwright install`. Przed kolejnym przebiegiem trzeba znowu założyć `gymflex_e2e` i zrestartować aplikację.
 
+### Testy wydajności
+
+`e2e/perf/perf-check.js` mierzy przez REST API trzy wymagania niefunkcjonalne:
+- WNF.05 i WNF.06: 50 klientów naraz zapisuje się na zajęcia z 10 miejscami. Skrypt podaje średni czas, p95 i maksimum oraz sprawdza, że zapisało się dokładnie 10 osób, a reszta dostała 409.
+- WNF.09: po dodaniu 500 zajęć mierzy czas raportu obłożenia (kilka powtórzeń).
+
+Skrypt sam zakłada klientów z karnetami i zajęcia, więc puszczaj go na osobnej bazie z danymi demo, tak jak testy e2e (kroki 2–3 wyżej). Potem, przed testami e2e, załóż bazę od nowa.
+
+```sh
+cd e2e
+npm run perf      # PERF_BASE_URL zmienia adres, domyślnie http://localhost:8082
+```
+
+Wynik to tabela w konsoli: wymaganie, próg, wynik, spełnione.
+
 ## Frontend
 
 ```sh

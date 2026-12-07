@@ -4,7 +4,8 @@
   "description": "End-to-end tests of the GymFlex web app on demo data",
   "scripts": {
     "test": "playwright test",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "perf": "node perf/perf-check.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
