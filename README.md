@@ -36,6 +36,7 @@ Schemat zakłada Flyway z migracji w `src/main/resources/db/migration`. Hibernat
 | `V2__create_view_and_procedure.sql` | widok `v_class_occupancy` (raport obłożenia) i procedura `cancel_class` |
 | `V3__create_indexes.sql` | częściowy indeks unikalny `uq_reservation_active` i indeksy pod najczęstsze zapytania |
 | `V4__create_triggers.sql` | `audit_logs` tylko do dopisywania, każdy karnet ma dokładnie jedną płatność (sprawdzane na końcu transakcji) |
+| `V5__translate_trigger_messages.sql` | polskie komunikaty błędów triggerów z V4 |
 
 ### Dane demo
 
